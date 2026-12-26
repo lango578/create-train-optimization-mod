@@ -167,6 +167,12 @@ public final class AsyncHardwareMonitor {
                 long gcTimeMs = 0L;
                 try {
                     for (GarbageCollectorMXBean gc : ManagementFactory.getGarbageCollectorMXBeans()) {
+                        String name = gc.getName();
+                        // Exclude concurrent cycle wall-time beans (e.g. "ZGC Cycles", "Shenandoah Cycles")
+                        // so HUD & telemetry report actual Stop-The-World (STW) GC pauses.
+                        if (name != null && name.toLowerCase().contains("cycles")) {
+                            continue;
+                        }
                         long c = gc.getCollectionCount();
                         long t = gc.getCollectionTime();
                         if (c > 0) gcCount += c;
