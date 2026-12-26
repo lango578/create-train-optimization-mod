@@ -1,20 +1,25 @@
 modLoader="javafml"
 loaderVersion="[4,)"
-issueTrackerURL="https://github.com/lango578/Create-Train/issues"
+issueTrackerURL="https://github.com/lango578/create-train-optimization-mod/issues"
 license="MIT"
 
 [[mods]]
 modId="createtrain_optimization"
-version="1.1.0-1.21.1"
-displayName="Create Train Exclusive Optimization Engine"
+version="2.0.0-1.21.1"
+displayName="Create Train Optimization Engine"
 authors="Create Train Modpack Team"
 description='''
-Exclusive NeoForge 1.21.1 performance optimization mod for Create Train Neo modpack.
-Features:
-- Thread-safe ReentrantReadWriteLock protection for Sable physics engine (fixes Index -1 rehash crash).
-- Safe multithreaded Chunk I/O and Entity/Mechanical Ticking acceleration.
-- Fully compatible with Create, Aeronautics, TaCZ, and Ars Nouveau.
+Dedicated NeoForge 1.21.1 stability & performance optimization mod for Create Train Neo.
+v2.0.0 Features:
+- Fixes Struts (StrutBlockEntity.tick) ConcurrentModificationException server crash.
+- Distance-aware adaptive particle burst limiter (preserves close-range combat & factory particles).
+- Configurable far entity blob-shadow culling (zero gameplay loss).
+- Zero-stutter off-thread hardware, JVM Heap/GC, and active-adapter VRAM monitor.
+- Zero-allocation FPS / 1% Low / 0.1% Low / MSPT frame-time tracker & benchmark exporter.
 '''
+
+[[mixins]]
+config="createtrain_optimization.mixins.json"
 
 [[dependencies.createtrain_optimization]]
     modId="neoforge"
@@ -29,4 +34,3 @@ Features:
     versionRange="[1.21.1,1.22)"
     ordering="NONE"
     side="BOTH"
-

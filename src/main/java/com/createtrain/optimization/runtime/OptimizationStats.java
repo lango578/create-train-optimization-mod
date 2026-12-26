@@ -1,0 +1,77 @@
+package com.createtrain.optimization.runtime;
+
+import java.util.concurrent.atomic.AtomicLong;
+
+/**
+ * Lock-free runtime counters tracking real optimization activity.
+ */
+public final class OptimizationStats {
+    private static volatile boolean strutMixinLoaded = false;
+    private static volatile boolean particleMixinLoaded = false;
+    private static volatile boolean shadowMixinLoaded = false;
+
+    private static final AtomicLong strutTicksProtected = new AtomicLong();
+    private static final AtomicLong particlesGuarded = new AtomicLong();
+    private static final AtomicLong shadowsCulled = new AtomicLong();
+    private static volatile int lastActiveParticleCount = 0;
+
+    private OptimizationStats() {}
+
+    public static void markStrutMixinLoaded() {
+        strutMixinLoaded = true;
+    }
+
+    public static void markParticleMixinLoaded() {
+        particleMixinLoaded = true;
+    }
+
+    public static void markShadowMixinLoaded() {
+        shadowMixinLoaded = true;
+    }
+
+    public static boolean isStrutMixinLoaded() {
+        return strutMixinLoaded;
+    }
+
+    public static boolean isParticleMixinLoaded() {
+        return particleMixinLoaded;
+    }
+
+    public static boolean isShadowMixinLoaded() {
+        return shadowMixinLoaded;
+    }
+
+    public static void recordStrutTickProtected() {
+        strutMixinLoaded = true;
+        strutTicksProtected.incrementAndGet();
+    }
+
+    public static void recordParticleGuarded() {
+        particlesGuarded.incrementAndGet();
+    }
+
+    public static void recordShadowCulled() {
+        shadowsCulled.incrementAndGet();
+    }
+
+    public static void setLastActiveParticleCount(int count) {
+        particleMixinLoaded = true;
+        lastActiveParticleCount = Math.max(0, count);
+    }
+
+    public static long getStrutTicksProtected() {
+        return strutTicksProtected.get();
+    }
+
+    public static long getParticlesGuarded() {
+        return particlesGuarded.get();
+    }
+
+    public static long getShadowsCulled() {
+        return shadowsCulled.get();
+    }
+
+    public static int getLastActiveParticleCount() {
+        return lastActiveParticleCount;
+    }
+}

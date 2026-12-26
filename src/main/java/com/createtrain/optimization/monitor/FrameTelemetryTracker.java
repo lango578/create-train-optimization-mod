@@ -1,0 +1,230 @@
+package com.createtrain.optimization.monitor;
+
+import com.createtrain.optimization.runtime.OptimizationStats;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.server.IntegratedServer;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Arrays;
+import java.util.Locale;
+
+/**
+ * Zero-allocation frame time ring buffer (300 frames) computing average FPS,
+ * 1% low, 0.1% low, p95/p99 frame times, and integrated server MSPT.
+ * Optionally writes benchmark JSON when {@code -Dcreatetrain.bench.out=<path>} is set.
+ */
+public final class FrameTelemetryTracker {
+    private static final Logger LOGGER = LoggerFactory.getLogger("CreateTrainOptimization-Telemetry");
+    private static final int WINDOW_SIZE = 300;
+    private static final double[] FRAME_MS_RING = new double[WINDOW_SIZE];
+    private static final double[] SORT_SCRATCH = new double[WINDOW_SIZE];
+
+    private static int writeIdx = 0;
+    private static int sampleCount = 0;
+    private static long lastFrameNanos = 0L;
+    private static long lastSummaryUpdateMs = 0L;
+    private static long lastBenchExportMs = 0L;
+    private static boolean shutdownHookRegistered = false;
+
+    public static volatile Snapshot latestSnapshot = Snapshot.EMPTY;
+
+    public record Snapshot(
+            int sampleCount,
+            double avgFps,
+            double onePercentLowFps,
+            double pointOnePercentLowFps,
+            double avgFrameMs,
+            double p95FrameMs,
+            double p99FrameMs,
+            double serverMspt
+    ) {
+        public static final Snapshot EMPTY = new Snapshot(0, 0, 0, 0, 0, 0, 0, -1);
+    }
+
+    private FrameTelemetryTracker() {}
+
+    public static void init() {
+        if (!shutdownHookRegistered) {
+            shutdownHookRegistered = true;
+            String outProp = System.getProperty("createtrain.bench.out");
+            if (outProp != null && !outProp.isBlank()) {
+                Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                    try {
+                        exportBenchmarkJson(Path.of(outProp));
+                    } catch (Throwable ignored) {
+                    }
+                }, "CreateTrain-Bench-Export"));
+            }
+        }
+    }
+
+    public static void onRenderFramePre(RenderFrameEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        long nowNanos = System.nanoTime();
+        if (mc.level == null || mc.isPaused()) {
+            lastFrameNanos = nowNanos;
+            return;
+        }
+        if (lastFrameNanos != 0L) {
+            double dtMs = (nowNanos - lastFrameNanos) / 1_000_000.0;
+            // Ignore extreme load/pause pauses > 1500ms so world-join hitch doesn't poison ring buffer
+            if (dtMs > 0.05 && dtMs < 1500.0) {
+                FRAME_MS_RING[writeIdx] = dtMs;
+                writeIdx = (writeIdx + 1) % WINDOW_SIZE;
+                if (sampleCount < WINDOW_SIZE) {
+                    sampleCount++;
+                }
+            }
+        }
+        lastFrameNanos = nowNanos;
+
+        long nowMs = System.currentTimeMillis();
+        if (nowMs - lastSummaryUpdateMs >= 500L) {
+            lastSummaryUpdateMs = nowMs;
+            latestSnapshot = computeSnapshot(mc);
+
+            String outProp = System.getProperty("createtrain.bench.out");
+            if (outProp != null && !outProp.isBlank() && sampleCount >= 20 && (nowMs - lastBenchExportMs >= 5000L)) {
+                lastBenchExportMs = nowMs;
+                exportBenchmarkJson(Path.of(outProp));
+            }
+        }
+    }
+
+    public static synchronized Snapshot forceRefreshSnapshot() {
+        Snapshot snap = computeSnapshot(Minecraft.getInstance());
+        latestSnapshot = snap;
+        return snap;
+    }
+
+    private static Snapshot computeSnapshot(Minecraft mc) {
+        int n = sampleCount;
+        double serverMspt = readServerMspt(mc);
+        if (n <= 0) {
+            return new Snapshot(0, mc != null ? mc.getFps() : 0, 0, 0, 0, 0, 0, serverMspt);
+        }
+
+        double sum = 0.0;
+        for (int i = 0; i < n; i++) {
+            double v = FRAME_MS_RING[i];
+            SORT_SCRATCH[i] = v;
+            sum += v;
+        }
+        Arrays.sort(SORT_SCRATCH, 0, n);
+
+        double avgMs = sum / n;
+        double avgFps = avgMs > 0.0 ? 1000.0 / avgMs : 0.0;
+
+        int onePctCount = Math.max(1, n / 100);
+        double worstOneSum = 0.0;
+        for (int i = n - onePctCount; i < n; i++) {
+            worstOneSum += SORT_SCRATCH[i];
+        }
+        double onePctLowFps = (worstOneSum > 0.0) ? 1000.0 / (worstOneSum / onePctCount) : 0.0;
+
+        double worstMaxMs = SORT_SCRATCH[n - 1];
+        double pointOnePctLowFps = worstMaxMs > 0.0 ? 1000.0 / worstMaxMs : 0.0;
+
+        double p95Ms = SORT_SCRATCH[Math.min(n - 1, (int) (n * 0.95))];
+        double p99Ms = SORT_SCRATCH[Math.min(n - 1, (int) (n * 0.99))];
+
+        return new Snapshot(n, avgFps, onePctLowFps, pointOnePctLowFps, avgMs, p95Ms, p99Ms, serverMspt);
+    }
+
+    private static double readServerMspt(Minecraft mc) {
+        if (mc == null) return -1.0;
+        IntegratedServer server = mc.getSingleplayerServer();
+        if (server == null) return -1.0;
+        try {
+            double smoothed = server.getCurrentSmoothedTickTime();
+            if (smoothed > 0.0) return smoothed;
+            return server.getAverageTickTimeNanos() / 1_000_000.0;
+        } catch (Throwable t) {
+            return -1.0;
+        }
+    }
+
+    public static Path exportBenchmarkJson(Path targetPath) {
+        try {
+            Snapshot snap = latestSnapshot;
+            AsyncHardwareMonitor.Snapshot hw = AsyncHardwareMonitor.latestSnapshot;
+            if (targetPath.getParent() != null) {
+                Files.createDirectories(targetPath.getParent());
+            }
+            String json = String.format(Locale.ROOT,
+                    "{\n"
+                            + "  \"version\": \"2.0.0-1.21.1\",\n"
+                            + "  \"timestamp_ms\": %d,\n"
+                            + "  \"frame_samples\": %d,\n"
+                            + "  \"avg_fps\": %.2f,\n"
+                            + "  \"one_percent_low_fps\": %.2f,\n"
+                            + "  \"point_one_percent_low_fps\": %.2f,\n"
+                            + "  \"avg_frame_ms\": %.2f,\n"
+                            + "  \"p95_frame_ms\": %.2f,\n"
+                            + "  \"p99_frame_ms\": %.2f,\n"
+                            + "  \"server_mspt\": %.2f,\n"
+                            + "  \"heap_used_mb\": %d,\n"
+                            + "  \"heap_committed_mb\": %d,\n"
+                            + "  \"heap_max_mb\": %d,\n"
+                            + "  \"sys_ram_used_mb\": %d,\n"
+                            + "  \"sys_ram_total_mb\": %d,\n"
+                            + "  \"gc_count\": %d,\n"
+                            + "  \"gc_time_ms\": %d,\n"
+                            + "  \"system_cpu_percent\": %.1f,\n"
+                            + "  \"process_cpu_percent\": %.1f,\n"
+                            + "  \"active_particles\": %d,\n"
+                            + "  \"particles_guarded\": %d,\n"
+                            + "  \"shadows_culled\": %d,\n"
+                            + "  \"strut_ticks_protected\": %d,\n"
+                            + "  \"mixins_loaded\": {\n"
+                            + "    \"strut_cme_fix\": %s,\n"
+                            + "    \"particle_burst_guard\": %s,\n"
+                            + "    \"far_shadow_cull\": %s\n"
+                            + "  }\n"
+                            + "}\n",
+                    System.currentTimeMillis(),
+                    snap.sampleCount(),
+                    snap.avgFps(),
+                    snap.onePercentLowFps(),
+                    snap.pointOnePercentLowFps(),
+                    snap.avgFrameMs(),
+                    snap.p95FrameMs(),
+                    snap.p99FrameMs(),
+                    snap.serverMspt(),
+                    hw.heapUsedMb(),
+                    hw.heapCommittedMb(),
+                    hw.heapMaxMb(),
+                    hw.sysRamUsedMb(),
+                    hw.sysRamTotalMb(),
+                    hw.gcCount(),
+                    hw.gcTimeMs(),
+                    hw.systemCpuPercent(),
+                    hw.processCpuPercent(),
+                    OptimizationStats.getLastActiveParticleCount(),
+                    OptimizationStats.getParticlesGuarded(),
+                    OptimizationStats.getShadowsCulled(),
+                    OptimizationStats.getStrutTicksProtected(),
+                    OptimizationStats.isStrutMixinLoaded(),
+                    OptimizationStats.isParticleMixinLoaded(),
+                    OptimizationStats.isShadowMixinLoaded()
+            );
+            Path tmp = targetPath.resolveSibling(targetPath.getFileName() + ".tmp");
+            Files.writeString(tmp, json, StandardCharsets.UTF_8);
+            try {
+                Files.move(tmp, targetPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (Exception e) {
+                Files.move(tmp, targetPath, StandardCopyOption.REPLACE_EXISTING);
+            }
+            return targetPath;
+        } catch (Throwable t) {
+            LOGGER.debug("Failed to export benchmark JSON to {}", targetPath, t);
+            return null;
+        }
+    }
+}

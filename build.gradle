@@ -1,9 +1,9 @@
 plugins {
-    id 'net.neoforged.moddev' version '2.0.75-beta'
+    id 'net.neoforged.moddev' version '2.0.149'
 }
 
 group = 'com.createtrain.optimization'
-version = '1.0.0-1.21.1'
+version = '2.0.0-1.21.1'
 
 base {
     archivesName = 'createtrain_optimization'
@@ -16,7 +16,7 @@ java {
 }
 
 neoForge {
-    version = '21.1.81'
+    version = '21.1.215'
 
     runs {
         client {
@@ -39,4 +39,8 @@ repositories {
 }
 
 dependencies {
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
 }
