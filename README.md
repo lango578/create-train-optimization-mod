@@ -10,6 +10,7 @@ Create Train Neo 整合包专属稳定性与性能优化模组（NeoForge 1.21.1
    - 彻底移除渲染线程每秒同步执行 Windows PDH/JNA 查询与写入 `createtrain_debug.log` 导致的 1Hz 微卡顿和磁盘膨胀；改由单个最低优先级守护线程异步采样，并修复双显卡笔记本显存读取硬编码 `0000` 键导致匹配错误适配器的问题。
 2. **真实稳定性修复**：
    - **Struts CME 防崩溃修复**（`StrutBlockEntityCmeFixMixin`）：对 `struts` 模组 `StrutBlockEntity.tick()` 中边遍历 `HashSet` 边 `removeConnection` 触发的 `ConcurrentModificationException` 服务端崩溃进行安全快照迭代防护。
+   - **Create/Registrate 并发启动重复注册防护**（`ClientExtensionsDuplicateGuardMixin`）：拦截 NeoForge 并发加载时偶发的同类 `IClientBlockExtensions` 重复注册崩溃（如 `create:belt` 的 `BeltBlock$RenderProperties` 竞态崩溃），不同模组间的真实冲突仍正常报错。
 3. **无玩法损失的真实帧率保护**：
    - **距离感知自适应粒子突发限流**（`ParticleBurstGuardMixin`）：粒子数低于软上限时完全不干预；爆发时仅优先裁剪远距粒子，近处战斗、魔法与机械动力粒子完整保留。
    - **远距实体平面阴影剔除**（`FarEntityShadowCullMixin`）：跳过超过设定距离（默认 32 格）的亚像素级原版平面阴影绘制，从不裁剪玩家阴影。

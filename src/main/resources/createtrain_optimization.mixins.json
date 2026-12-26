@@ -7,6 +7,7 @@
     "StrutBlockEntityCmeFixMixin"
   ],
   "client": [
+    "ClientExtensionsDuplicateGuardMixin",
     "ParticleBurstGuardMixin",
     "FarEntityShadowCullMixin"
   ],

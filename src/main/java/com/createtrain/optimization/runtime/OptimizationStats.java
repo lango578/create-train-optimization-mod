@@ -11,6 +11,7 @@ public final class OptimizationStats {
     private static volatile boolean shadowMixinLoaded = false;
 
     private static final AtomicLong strutTicksProtected = new AtomicLong();
+    private static final AtomicLong duplicateExtensionsGuarded = new AtomicLong();
     private static final AtomicLong particlesGuarded = new AtomicLong();
     private static final AtomicLong shadowsCulled = new AtomicLong();
     private static volatile int lastActiveParticleCount = 0;
@@ -44,6 +45,14 @@ public final class OptimizationStats {
     public static void recordStrutTickProtected() {
         strutMixinLoaded = true;
         strutTicksProtected.incrementAndGet();
+    }
+
+    public static void recordDuplicateExtensionGuarded() {
+        duplicateExtensionsGuarded.incrementAndGet();
+    }
+
+    public static long getDuplicateExtensionsGuarded() {
+        return duplicateExtensionsGuarded.get();
     }
 
     public static void recordParticleGuarded() {
