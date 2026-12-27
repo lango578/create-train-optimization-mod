@@ -217,3 +217,28 @@ Sable/Lithium/C2ME 不覆盖、据此立项 Opt-2"的归因**不成立**——�
    + ItemEntity 纳入 Opt-1 事件节流（复用 skip=4/dist=48）。已知代价：远距物品 Age 计数同步减速
    （弃置物品实际存活时长约 ×4），远距实体出水/入水判定延迟 ≤2 刻。开关独立：
    `throttle_items_enabled` / `fluid_throttle_enabled`。
+
+---
+
+## 第四轮证据：真火车场景 T1/T2 双端互证（2026-12-28，Opt-3 定靶）
+
+数据源：伙伴《T1-T2 采集包》（290mod 新环，4 列车车站 A-B-A）与用户本机《T1T2 采集包》
+（373mod 实机存档，含铜达铁路等差异 mod）。分析工具：`tree_ab.py` 父→子边口径（field 8 毫秒）。
+
+1. **火车本体不需要节流（双端一致）**：carriage_contraption tick 0.04–0.11%、
+   GlobalRailwayManager.tick 0.12–0.41%（伙伴 T2 四车）、用户本机列车专属节点 648–1,208ms
+   （0.36–0.67%）。v2.2.0 对 Create 实体的豁免设计维持不变。
+2. **用户本机 RotationPropagator "20,980ms（11.7%）"系类名前缀聚合重复计数**：逐边口径实际
+   `KineticBlockEntity.attachKinetic → RotationPropagator.handleAdded` 1,268–1,360ms（0.7%），
+   伴随 `TrackBlock.tick → TrackPropagator.onRailAdded` 372–760ms。触发源是组车/接轴/铺轨瞬间，
+   非稳态成本。
+3. **用户本机第一大新热点属第三方 mod**：`tongdarailway TrackSpawnerBlockEntity.tick →
+   placeCurveTrack → Level.setBlock` 2,908ms（1.6%）+ 其引发的轨道/动力重传播连锁。
+   该 mod 在方块实体 tick 内每刻放置弯道——按红线不为其打补丁，已建议用户场景侧处理。
+4. **Opt-1/2 在骑乘场景照常生效**：用户本机 EntityTickList.forEach A-B-A =
+   14,584（开）→ 23,368（关）→ 18,560（回开）ms；伙伴 T2 = 9,012 → 10,128 → 8,404ms。
+5. **Opt-3 靶维持 T3/T4 结论**：`SmartBlockEntityTicker.tick`（用户本机 T1 轮 3,452ms≈1.9%，
+   伙伴 T3 4,340ms≈2.4%）。实现为精确类名白名单（KineticBlockEntity 直接子类含磨粉机/风机等
+   加工件，类继承匹配不可用）：Simple/Bracketed/DirectionalShaftHalves/SpeedGauge/StressGauge。
+6. 环境差异记录：用户本机 NeoForge 21.1.234/JDK25/373mod ≠ 伙伴 21.1.268/8.3.0 基底——
+   后续验收以"两端都跑 A-B-A"为准绳。

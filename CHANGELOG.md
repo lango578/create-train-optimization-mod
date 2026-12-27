@@ -7,6 +7,28 @@
 - 质量修复轮改动发生在仓库工作树，当时撰写环境无 java/javac/gradle；**后续（2026-12-26）已在本机 JDK 21 真实编译通过（javac 零错误）**，实机 A/B 仍待服务端内存窗口。
 - 本轮遵守硬约束：**运行时行为不变**（四个优化开关、HUD 显示内容、命令列表全部保留，mixin 刻意保持不注册）。后续追加的两处 mixin 签名修复与 issueTrackerURL 更正同样不改变运行时行为（mixin 仍未注册；URL 仅用于崩溃报告的"反馈"入口）。
 
+## [2.3.0-1.21.1] Opt-3 方块实体节流：实现完成，实测为负结果，降级为实验特性默认关闭（2026-12-28）
+
+- **新增 `SmartBlockEntityTickerThrottleMixin` + `BlockEntityThrottleHandler`**：在 Create 的
+  `SmartBlockEntityTicker.tick(Level,BlockPos,BlockState,BlockEntity)` HEAD 处按
+  `(gameTime + pos.asLong()) % be_throttle_skip` 相位跳过白名单 BE 的整刻 tick。
+  白名单为**精确类名匹配**（Simple/Bracketed Kinetic、DirectionalShaftHalves、Speed/Stress Gauge 五类）——
+  javap 实证磨粉机/搅拌器/风机/压力机等加工件同样直接继承 `KineticBlockEntity`，类继承匹配不可用。
+- **无头同场 A-B-A 实测（153 根 `axis=z` 轴 + 6 台创造电机，`data get Speed` 三点读数 ±16.0f 确认通电旋转，
+  2400 ticks/120s，TPS 20.00）**：`Level.tickBlockEntities` 全窗合计 **104 ms（0.09% 墙钟）**，
+  即纯视觉动力 BE 每刻成本 ≈0.27µs。结论：**视觉轴没有可安全拿取的收益**；T3 轮 4,340ms 的重 BE
+  属于加工件族——恰是本模组红线永不节流的部分。
+- **决定（如实记录负结果）**：Opt-3 代码保留（命令/GUI/配置/计数齐全）但 `be_throttle_enabled`
+  默认 `false`，定位为超大工厂（数千视觉 BE）用户的手动实验开关。CHANGELOG 不虚报任何降幅数字。
+- **正向副产品**：
+  - 命令树运行面回归门上线：无头服务端 RCON 实测 `/ctopt be|throttle|items|fluid status` 全部
+    根层可达（覆盖 v2.2.0 审计发现的括号嵌套教训）。
+  - mixin 活性实证：`be status` 回显 `mixin=true`；A1 窗口跳过计数 588,769→1,332,018 与
+    B-off 窗口冻结形成因果对。
+  - T1/T2 双端火车场景互证完成（见 docs/PERF_FINDINGS.md 第四轮）：contraption 本体 ≤0.7% 墙钟，
+    **不需要火车实体节流**；用户本机第一大项 `tongdarailway` 每刻铺轨 2,908ms 属第三方 mod，
+    建议场景侧拆除铺轨机（模组不代打第三方补丁）。
+
 ## [2.2.0-1.21.1] Opt-2 流体降频 + 物品实体节流 + 审计加固（2026-12-27）
 
 - **新增 EntityFluidThrottleMixin**（本模组首个 vanilla 目标 mixin）：`Entity.updateInWaterStateAndDoFluidPushing`

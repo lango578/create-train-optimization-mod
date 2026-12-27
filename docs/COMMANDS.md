@@ -3,7 +3,7 @@
 根命令：`/createtrain_opt`，完整等价别名：`/ctopt`。
 
 - 权限等级 `0`（所有玩家可用）：`status`、`bench`
-- 权限等级 `2`（OP / 单人主机）：`reload`、`hud`、`set`、`throttle`、`items`、`fluid`
+- 权限等级 `2`（OP / 单人主机）：`reload`、`hud`、`set`、`throttle`、`items`、`fluid`、`be`
 
 ## 子命令一览
 
@@ -31,3 +31,8 @@
 | `/ctopt fluid on\|off` | 无 | 2 | 开启/关闭 Opt-2 远距流体降频 |
 | `/ctopt fluid interval <n>` | `2–8` | 2 | 设置流体更新相位周期（默认 `3`） |
 | `/ctopt fluid distance <blocks>` | `0–512` | 2 | 设置流体降频玩家保护距离（`0` = 不限距离） |
+| `/ctopt be status` | 无 | 2 | 查看 Opt-3 方块实体节流参数、mixin 活性与累计跳过次数 |
+| `/ctopt be on\|off` | 无 | 2 | 开启/关闭 Opt-3（实验特性：实测视觉轴 BE 成本极低，默认关；超大工厂可手动启用） |
+| `/ctopt be skip <n>` | `2–10` | 2 | BE 降频相位周期（默认 `2`） |
+| `/ctopt be distance <blocks>` | `0–512`（0=不限） | 2 | BE 降频生效的玩家距离阈值（默认 `48`） |
+| `/ctopt be whitelist <csv>` | 完整类 FQN，逗号分隔 | 2 | 精确匹配白名单；加工类 BE 不得加入 |

@@ -1,4 +1,4 @@
-# Create Train Optimization Mod (v2.2.0)
+# Create Train Optimization Mod (v2.3.0)
 
 Create Train Neo 整合包专属稳定性与性能优化模组（NeoForge 1.21.1 / Java 21）。
 
@@ -43,3 +43,14 @@ Create Train Neo 整合包专属稳定性与性能优化模组（NeoForge 1.21.1
    - 配置 4 键（`throttle_items_enabled` / `fluid_throttle_enabled/interval/distance`）、
      `/ctopt throttle|items|fluid` 指令、O 键 GUI 开关与 HUD "流体(n)" 实时计数。
 
+
+7. **Opt-3 方块实体 tick 降频**（v2.3.0 新增，**实验特性，默认关闭**）：
+   - `SmartBlockEntityTickerThrottleMixin` 在 Create BE tick 包装器入口按相位跳过白名单方块实体整刻；
+     白名单为**精确类名**（包壳轴/裸轴/支架/齿轮半轴/转速表/应力表五类视觉件），
+     加工件（磨粉机/搅拌器/粉碎机/鼓风机等）结构上不可能被命中。
+   - 实测负结果（如实公开）：无头同场 153 根通电旋转轴（`Speed=±16.0f` 三点读数验证）全窗
+     `tickBlockEntities` 仅 **104 ms/120s（≈0.27µs/BE·刻）**——视觉动力 BE 本身免费，收益接近零；
+     动力场景中真正的重 BE 是加工件，属本模组红线永不节流。因此默认 `false`，
+     仅在数千视觉 BE 的超大工厂手动开启（`/ctopt be on`，HUD/GUI/配置齐全，随时可关）。
+   - 配套产物：命令树运行面回归门（`/ctopt be|throttle|items|fluid status` 根层可达实测通过）、
+     mixin 活性回显（`mixin=true`）与 A-B-A 计数冻结因果对，均入 docs/CHANGELOG。

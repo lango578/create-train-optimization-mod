@@ -39,6 +39,17 @@ public final class ModConfig {
     public static volatile boolean fluidThrottleEnabled = true;
     public static volatile int fluidThrottleInterval = 3;
     public static volatile int fluidThrottleDistance = 32;
+    // Opt-3 (EXPERIMENTAL, default off): be4 实测纯视觉动力 BE tick ≈0.27µs/个，安全面无收益可拿；
+    // 重 BE 全是加工件（红线永不节流）。保留给超大规模工厂用户手动开启。
+    public static volatile boolean beThrottleEnabled = false;
+    public static volatile int beThrottleSkip = 2;
+    public static volatile int beThrottleDistance = 48;
+    public static volatile String beThrottleWhitelist =
+            "com.simibubi.create.content.kinetics.simpleRelays.SimpleKineticBlockEntity,"
+            + "com.simibubi.create.content.kinetics.simpleRelays.BracketedKineticBlockEntity,"
+            + "com.simibubi.create.content.kinetics.base.DirectionalShaftHalvesBlockEntity,"
+            + "com.simibubi.create.content.kinetics.gauge.SpeedGaugeBlockEntity,"
+            + "com.simibubi.create.content.kinetics.gauge.StressGaugeBlockEntity";
 
     // HUD & Monitoring display settings
     public static volatile boolean enableHud = true;
@@ -87,6 +98,8 @@ public final class ModConfig {
         entityThrottleDistance = Math.max(0, Math.min(512, entityThrottleDistance));
         fluidThrottleInterval = Math.max(2, Math.min(8, fluidThrottleInterval));
         fluidThrottleDistance = Math.max(0, Math.min(512, fluidThrottleDistance));
+        beThrottleSkip = Math.max(2, Math.min(10, beThrottleSkip));
+        beThrottleDistance = Math.max(0, Math.min(512, beThrottleDistance));
         hudScale = Math.max(0.5f, Math.min(1.75f, hudScale));
         hudBgAlpha = Math.max(0, Math.min(255, hudBgAlpha));
         hudXOffset = Math.max(0, Math.min(1000, hudXOffset));
@@ -156,6 +169,10 @@ public final class ModConfig {
                     case "fluid_throttle_enabled" -> fluidThrottleEnabled = parseBool(value, fluidThrottleEnabled);
                     case "fluid_throttle_interval" -> fluidThrottleInterval = parseInt(value, fluidThrottleInterval);
                     case "fluid_throttle_distance" -> fluidThrottleDistance = parseInt(value, fluidThrottleDistance);
+                    case "be_throttle_enabled" -> beThrottleEnabled = parseBool(value, beThrottleEnabled);
+                    case "be_throttle_skip" -> beThrottleSkip = parseInt(value, beThrottleSkip);
+                    case "be_throttle_distance" -> beThrottleDistance = parseInt(value, beThrottleDistance);
+                    case "be_throttle_whitelist" -> beThrottleWhitelist = value;
                     case "enable_hud" -> enableHud = parseBool(value, enableHud);
                     case "hud_position" -> hudPosition = value.toLowerCase();
                     case "hud_x_offset" -> hudXOffset = parseInt(value, hudXOffset);
@@ -197,7 +214,7 @@ public final class ModConfig {
                 if (parent != null) {
                     Files.createDirectories(parent);
                 }
-                String content = "# Create Train Optimization Engine v2.2.0 Configuration\n"
+                String content = "# Create Train Optimization Engine v2.3.0 Configuration\n"
                         + "# Real Stability & Performance Optimizations\n"
                         + "enable_strut_cme_fix = " + enableStrutCmeFix + "\n"
                         + "enable_particle_burst_guard = " + enableParticleBurstGuard + "\n"
@@ -216,6 +233,10 @@ public final class ModConfig {
                         + "fluid_throttle_enabled = " + fluidThrottleEnabled + "\n"
                         + "fluid_throttle_interval = " + fluidThrottleInterval + "\n"
                         + "fluid_throttle_distance = " + fluidThrottleDistance + "\n"
+                        + "be_throttle_enabled = " + beThrottleEnabled + "\n"
+                        + "be_throttle_skip = " + beThrottleSkip + "\n"
+                        + "be_throttle_distance = " + beThrottleDistance + "\n"
+                        + "be_throttle_whitelist = \"" + beThrottleWhitelist + "\"\n"
                         + "\n"
                         + "# HUD & Monitoring\n"
                         + "enable_hud = " + enableHud + "\n"
