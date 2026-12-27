@@ -4,7 +4,8 @@
   "package": "com.createtrain.optimization.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "StrutBlockEntityCmeFixMixin"
+    "StrutBlockEntityCmeFixMixin",
+    "EntityFluidThrottleMixin"
   ],
   "client": [
     "ClientExtensionsDuplicateGuardMixin",

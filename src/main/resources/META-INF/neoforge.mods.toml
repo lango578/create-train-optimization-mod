@@ -5,11 +5,15 @@ license="MIT"
 
 [[mods]]
 modId="createtrain_optimization"
-version="2.0.0-1.21.1"
+version="2.2.0-1.21.1"
 displayName="Create Train Optimization Engine"
 authors="Create Train Modpack Team"
 description='''
 Dedicated NeoForge 1.21.1 stability & performance optimization mod for Create Train Neo.
+v2.2.0:
+- Opt-2: far fluid-state refresh interval throttle (Entity mixin, default 1/3 ticks coprime with skipFactor=4, server-side only) and far item-entity tick throttle. Exempts players, projectiles, bosses, boats, minecarts, mounts, named/glowing entities, and blacklisted mod namespaces (including create/railways/sable/aeronautics/touhou_little_maid/cataclysm/etc.).
+v2.1.1:
+- Fixes entity throttle phase inversion: only 1/N of ticks are now run for far passive mobs (N-1 of N cancelled), instead of cancelling only 1/N.
 v2.0.0 Features:
 - Fixes Struts (StrutBlockEntity.tick) ConcurrentModificationException server crash.
 - Distance-aware adaptive particle burst limiter (preserves close-range combat & factory particles).

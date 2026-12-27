@@ -159,7 +159,7 @@ public final class FrameTelemetryTracker {
             }
             String json = String.format(Locale.ROOT,
                     "{\n"
-                            + "  \"version\": \"2.0.0-1.21.1\",\n"
+                            + "  \"version\": \"2.2.0-1.21.1\",\n"
                             + "  \"timestamp_ms\": %d,\n"
                             + "  \"frame_samples\": %d,\n"
                             + "  \"avg_fps\": %.2f,\n"
@@ -182,10 +182,13 @@ public final class FrameTelemetryTracker {
                             + "  \"particles_guarded\": %d,\n"
                             + "  \"shadows_culled\": %d,\n"
                             + "  \"strut_ticks_protected\": %d,\n"
+                            + "  \"ticks_throttled\": %d,\n"
+                            + "  \"fluid_updates_throttled\": %d,\n"
                             + "  \"mixins_loaded\": {\n"
                             + "    \"strut_cme_fix\": %s,\n"
                             + "    \"particle_burst_guard\": %s,\n"
-                            + "    \"far_shadow_cull\": %s\n"
+                            + "    \"far_shadow_cull\": %s,\n"
+                            + "    \"fluid_throttle\": %s\n"
                             + "  }\n"
                             + "}\n",
                     System.currentTimeMillis(),
@@ -210,9 +213,12 @@ public final class FrameTelemetryTracker {
                     OptimizationStats.getParticlesGuarded(),
                     OptimizationStats.getShadowsCulled(),
                     OptimizationStats.getStrutTicksProtected(),
+                    OptimizationStats.getTicksThrottled(),
+                    OptimizationStats.getFluidUpdatesThrottled(),
                     OptimizationStats.isStrutMixinLoaded(),
                     OptimizationStats.isParticleMixinLoaded(),
-                    OptimizationStats.isShadowMixinLoaded()
+                    OptimizationStats.isShadowMixinLoaded(),
+                    OptimizationStats.isFluidMixinLoaded()
             );
             Path tmp = targetPath.resolveSibling(targetPath.getFileName() + ".tmp");
             Files.writeString(tmp, json, StandardCharsets.UTF_8);

@@ -5,57 +5,75 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 
 public final class ModConfig {
     private static final Logger LOGGER = LoggerFactory.getLogger("CreateTrainOptimization-Config");
     private static volatile Path configPath;
+    private static final Object LOCK = new Object();
 
     // Hardware info
-    public static int detectedCores = Runtime.getRuntime().availableProcessors();
+    public static volatile int detectedCores = Runtime.getRuntime().availableProcessors();
 
     // Real stability & performance optimization toggles
-    public static boolean enableStrutCmeFix = true;
-    public static boolean enableParticleBurstGuard = true;
-    public static int particleSoftCap = 2500;
-    public static int particleHardCap = 4500;
-    public static double particleCullDistance = 28.0;
-    public static boolean enableFarShadowCull = true;
-    public static double shadowCullDistance = 32.0;
-    public static boolean enableMemoryGuard = true;
-    public static int memoryWarnPercent = 88;
+    public static volatile boolean enableStrutCmeFix = true;
+    public static volatile boolean enableParticleBurstGuard = true;
+    public static volatile int particleSoftCap = 2500;
+    public static volatile int particleHardCap = 4500;
+    public static volatile double particleCullDistance = 28.0;
+    public static volatile boolean enableFarShadowCull = true;
+    public static volatile double shadowCullDistance = 32.0;
+    public static volatile boolean showMemoryWarning = true;
+    public static volatile int memoryWarnPercent = 88;
+
+    // Opt-1: far passive-entity AI throttle (pure NeoForge event, zero mixin; see docs/PERF_FINDINGS.md)
+    public static volatile boolean entityThrottleEnabled = true;
+    public static volatile int entityThrottleSkipFactor = 4;
+    public static volatile int entityThrottleDistance = 48;
+    public static volatile String entityThrottleBlacklist = "create,railways,sable,aeronautics,tacz,touhou_little_maid,ars_nouveau,alexscaves,alexsmobs,cataclysm,dmr,supplementaries,waystones,computercraft,superbwarfare,immersive_aircraft,swem";
+    // Opt-2: item-entity tick throttle + far fluid-state refresh interval (3 is coprime with skipFactor=4)
+    public static volatile boolean throttleItemsEnabled = true;
+    public static volatile boolean fluidThrottleEnabled = true;
+    public static volatile int fluidThrottleInterval = 3;
+    public static volatile int fluidThrottleDistance = 32;
 
     // HUD & Monitoring display settings
-    public static boolean enableHud = true;
-    public static String hudPosition = "top_left";
-    public static int hudXOffset = 10;
-    public static int hudYOffset = 10;
-    public static boolean showFps = true;
-    public static boolean showCpu = true;
-    public static boolean showRam = true;
-    public static boolean showGpu = false; // Opt-in: only initializes Windows PDH when enabled
-    public static boolean showOptimizations = true;
-    public static float hudScale = 0.70f;
-    public static int hudBgAlpha = 155;
-    public static boolean showBars = true;
+    public static volatile boolean enableHud = true;
+    public static volatile String hudPosition = "top_left";
+    public static volatile int hudXOffset = 10;
+    public static volatile int hudYOffset = 10;
+    public static volatile boolean showFps = true;
+    public static volatile boolean showCpu = true;
+    public static volatile boolean showRam = true;
+    public static volatile boolean showGpu = false; // Opt-in: only initializes Windows PDH when enabled
+    public static volatile boolean showOptimizations = true;
+    public static volatile float hudScale = 0.70f;
+    public static volatile int hudBgAlpha = 155;
+    public static volatile boolean showBars = true;
 
     private ModConfig() {}
 
-    public static synchronized void loadConfig(Path path) {
-        configPath = path;
-        detectedCores = Runtime.getRuntime().availableProcessors();
-        readConfig();
-        clampValues();
-        saveConfig();
-    }
-
-    public static synchronized void reloadConfig() {
-        if (configPath != null) {
+    public static void loadConfig(Path path) {
+        synchronized (LOCK) {
+            configPath = path;
             detectedCores = Runtime.getRuntime().availableProcessors();
             readConfig();
             clampValues();
             saveConfig();
+        }
+    }
+
+    public static void reloadConfig() {
+        synchronized (LOCK) {
+            if (configPath != null) {
+                detectedCores = Runtime.getRuntime().availableProcessors();
+                readConfig();
+                clampValues();
+                saveConfig();
+            }
         }
     }
 
@@ -65,6 +83,10 @@ public final class ModConfig {
         particleCullDistance = Math.max(12.0, Math.min(128.0, particleCullDistance));
         shadowCullDistance = Math.max(8.0, Math.min(96.0, shadowCullDistance));
         memoryWarnPercent = Math.max(60, Math.min(98, memoryWarnPercent));
+        entityThrottleSkipFactor = Math.max(2, Math.min(20, entityThrottleSkipFactor));
+        entityThrottleDistance = Math.max(0, Math.min(512, entityThrottleDistance));
+        fluidThrottleInterval = Math.max(2, Math.min(8, fluidThrottleInterval));
+        fluidThrottleDistance = Math.max(0, Math.min(512, fluidThrottleDistance));
         hudScale = Math.max(0.5f, Math.min(1.75f, hudScale));
         hudBgAlpha = Math.max(0, Math.min(255, hudBgAlpha));
         hudXOffset = Math.max(0, Math.min(1000, hudXOffset));
@@ -81,10 +103,26 @@ public final class ModConfig {
                 || "bottom_right".equalsIgnoreCase(pos);
     }
 
+    /** true/1/yes/on (case-insensitive); anything else keeps the current value and warns. */
+    private static boolean parseBool(String v, boolean fallback) {
+        String s = v.trim();
+        if (s.equalsIgnoreCase("true") || s.equals("1") || s.equalsIgnoreCase("yes") || s.equalsIgnoreCase("on")) return true;
+        if (s.equalsIgnoreCase("false") || s.equals("0") || s.equalsIgnoreCase("no") || s.equalsIgnoreCase("off")) return false;
+        LOGGER.warn("Invalid boolean value '{}' in config, keeping {}", v, fallback);
+        return fallback;
+    }
+
     private static void readConfig() {
         if (configPath == null || !Files.exists(configPath)) return;
+        java.util.List<String> lines;
         try {
-            for (String rawLine : Files.readAllLines(configPath, StandardCharsets.UTF_8)) {
+            lines = Files.readAllLines(configPath, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            LOGGER.error("Unable to read optimization config", e);
+            return;
+        }
+        for (String rawLine : lines) {
+            try {
                 String line = rawLine.trim();
                 if (line.isEmpty() || line.startsWith("#")) continue;
                 String[] pair = line.split("=", 2);
@@ -99,32 +137,42 @@ public final class ModConfig {
                 if (value.isEmpty()) continue;
 
                 switch (key) {
-                    case "enable_strut_cme_fix" -> enableStrutCmeFix = Boolean.parseBoolean(value);
-                    case "enable_particle_burst_guard" -> enableParticleBurstGuard = Boolean.parseBoolean(value);
+                    case "enable_strut_cme_fix" -> enableStrutCmeFix = parseBool(value, enableStrutCmeFix);
+                    case "enable_particle_burst_guard" -> enableParticleBurstGuard = parseBool(value, enableParticleBurstGuard);
                     case "particle_soft_cap" -> particleSoftCap = parseInt(value, particleSoftCap);
                     case "particle_hard_cap" -> particleHardCap = parseInt(value, particleHardCap);
                     case "particle_cull_distance" -> particleCullDistance = parseDouble(value, particleCullDistance);
-                    case "enable_far_shadow_cull" -> enableFarShadowCull = Boolean.parseBoolean(value);
+                    case "enable_far_shadow_cull" -> enableFarShadowCull = parseBool(value, enableFarShadowCull);
                     case "shadow_cull_distance" -> shadowCullDistance = parseDouble(value, shadowCullDistance);
-                    case "enable_memory_guard" -> enableMemoryGuard = Boolean.parseBoolean(value);
+                    // show_memory_warning renames enable_memory_guard (the old key stays readable for upgrades)
+                    case "show_memory_warning" -> showMemoryWarning = parseBool(value, showMemoryWarning);
+                    case "enable_memory_guard" -> showMemoryWarning = parseBool(value, showMemoryWarning);
                     case "memory_warn_percent" -> memoryWarnPercent = parseInt(value, memoryWarnPercent);
-                    case "enable_hud" -> enableHud = Boolean.parseBoolean(value);
+                    case "entity_throttle_enabled" -> entityThrottleEnabled = parseBool(value, entityThrottleEnabled);
+                    case "entity_throttle_skip_factor" -> entityThrottleSkipFactor = parseInt(value, entityThrottleSkipFactor);
+                    case "entity_throttle_distance" -> entityThrottleDistance = parseInt(value, entityThrottleDistance);
+                    case "entity_throttle_blacklist" -> entityThrottleBlacklist = value;
+                    case "throttle_items_enabled" -> throttleItemsEnabled = parseBool(value, throttleItemsEnabled);
+                    case "fluid_throttle_enabled" -> fluidThrottleEnabled = parseBool(value, fluidThrottleEnabled);
+                    case "fluid_throttle_interval" -> fluidThrottleInterval = parseInt(value, fluidThrottleInterval);
+                    case "fluid_throttle_distance" -> fluidThrottleDistance = parseInt(value, fluidThrottleDistance);
+                    case "enable_hud" -> enableHud = parseBool(value, enableHud);
                     case "hud_position" -> hudPosition = value.toLowerCase();
                     case "hud_x_offset" -> hudXOffset = parseInt(value, hudXOffset);
                     case "hud_y_offset" -> hudYOffset = parseInt(value, hudYOffset);
-                    case "show_fps" -> showFps = Boolean.parseBoolean(value);
-                    case "show_cpu" -> showCpu = Boolean.parseBoolean(value);
-                    case "show_ram" -> showRam = Boolean.parseBoolean(value);
-                    case "show_gpu" -> showGpu = Boolean.parseBoolean(value);
-                    case "show_optimizations" -> showOptimizations = Boolean.parseBoolean(value);
+                    case "show_fps" -> showFps = parseBool(value, showFps);
+                    case "show_cpu" -> showCpu = parseBool(value, showCpu);
+                    case "show_ram" -> showRam = parseBool(value, showRam);
+                    case "show_gpu" -> showGpu = parseBool(value, showGpu);
+                    case "show_optimizations" -> showOptimizations = parseBool(value, showOptimizations);
                     case "hud_scale" -> hudScale = parseFloat(value, hudScale);
                     case "hud_bg_alpha" -> hudBgAlpha = parseInt(value, hudBgAlpha);
-                    case "show_bars" -> showBars = Boolean.parseBoolean(value);
+                    case "show_bars" -> showBars = parseBool(value, showBars);
                     default -> { /* Ignore deprecated v1.x keys cleanly */ }
                 }
+            } catch (Exception e) {
+                LOGGER.warn("Skipping malformed optimization config line: {}", rawLine, e);
             }
-        } catch (Exception e) {
-            LOGGER.warn("Unable to read optimization config cleanly, using defaults for unread fields", e);
         }
     }
 
@@ -140,41 +188,59 @@ public final class ModConfig {
         try { return Double.parseDouble(v); } catch (NumberFormatException e) { return fallback; }
     }
 
-    public static synchronized void saveConfig() {
-        if (configPath == null) return;
-        clampValues();
-        try {
-            if (configPath.getParent() != null) {
-                Files.createDirectories(configPath.getParent());
+    public static void saveConfig() {
+        synchronized (LOCK) {
+            if (configPath == null) return;
+            clampValues();
+            try {
+                Path parent = configPath.getParent();
+                if (parent != null) {
+                    Files.createDirectories(parent);
+                }
+                String content = "# Create Train Optimization Engine v2.2.0 Configuration\n"
+                        + "# Real Stability & Performance Optimizations\n"
+                        + "enable_strut_cme_fix = " + enableStrutCmeFix + "\n"
+                        + "enable_particle_burst_guard = " + enableParticleBurstGuard + "\n"
+                        + "particle_soft_cap = " + particleSoftCap + "\n"
+                        + "particle_hard_cap = " + particleHardCap + "\n"
+                        + "particle_cull_distance = " + particleCullDistance + "\n"
+                        + "enable_far_shadow_cull = " + enableFarShadowCull + "\n"
+                        + "shadow_cull_distance = " + shadowCullDistance + "\n"
+                        + "show_memory_warning = " + showMemoryWarning + "\n"
+                        + "memory_warn_percent = " + memoryWarnPercent + "\n"
+                        + "entity_throttle_enabled = " + entityThrottleEnabled + "\n"
+                        + "entity_throttle_skip_factor = " + entityThrottleSkipFactor + "\n"
+                        + "entity_throttle_distance = " + entityThrottleDistance + "\n"
+                        + "entity_throttle_blacklist = \"" + entityThrottleBlacklist + "\"\n"
+                        + "throttle_items_enabled = " + throttleItemsEnabled + "\n"
+                        + "fluid_throttle_enabled = " + fluidThrottleEnabled + "\n"
+                        + "fluid_throttle_interval = " + fluidThrottleInterval + "\n"
+                        + "fluid_throttle_distance = " + fluidThrottleDistance + "\n"
+                        + "\n"
+                        + "# HUD & Monitoring\n"
+                        + "enable_hud = " + enableHud + "\n"
+                        + "hud_position = \"" + hudPosition + "\"\n"
+                        + "hud_x_offset = " + hudXOffset + "\n"
+                        + "hud_y_offset = " + hudYOffset + "\n"
+                        + "show_fps = " + showFps + "\n"
+                        + "show_cpu = " + showCpu + "\n"
+                        + "show_ram = " + showRam + "\n"
+                        + "show_gpu = " + showGpu + "\n"
+                        + "show_optimizations = " + showOptimizations + "\n"
+                        + "hud_scale = " + hudScale + "\n"
+                        + "hud_bg_alpha = " + hudBgAlpha + "\n"
+                        + "show_bars = " + showBars + "\n";
+                // Write via temp file + atomic move so a crash mid-save can never truncate the config.
+                Path tmp = configPath.resolveSibling(configPath.getFileName().toString() + ".tmp");
+                Files.writeString(tmp, content, StandardCharsets.UTF_8);
+                try {
+                    Files.move(tmp, configPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException e) {
+                    Files.move(tmp, configPath, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } catch (IOException e) {
+                LOGGER.error("Unable to save optimization config", e);
             }
-            String content = "# Create Train Optimization Engine v2.0.0 Configuration\n"
-                    + "# Real Stability & Performance Optimizations\n"
-                    + "enable_strut_cme_fix = " + enableStrutCmeFix + "\n"
-                    + "enable_particle_burst_guard = " + enableParticleBurstGuard + "\n"
-                    + "particle_soft_cap = " + particleSoftCap + "\n"
-                    + "particle_hard_cap = " + particleHardCap + "\n"
-                    + "particle_cull_distance = " + particleCullDistance + "\n"
-                    + "enable_far_shadow_cull = " + enableFarShadowCull + "\n"
-                    + "shadow_cull_distance = " + shadowCullDistance + "\n"
-                    + "enable_memory_guard = " + enableMemoryGuard + "\n"
-                    + "memory_warn_percent = " + memoryWarnPercent + "\n"
-                    + "\n"
-                    + "# HUD & Monitoring\n"
-                    + "enable_hud = " + enableHud + "\n"
-                    + "hud_position = \"" + hudPosition + "\"\n"
-                    + "hud_x_offset = " + hudXOffset + "\n"
-                    + "hud_y_offset = " + hudYOffset + "\n"
-                    + "show_fps = " + showFps + "\n"
-                    + "show_cpu = " + showCpu + "\n"
-                    + "show_ram = " + showRam + "\n"
-                    + "show_gpu = " + showGpu + "\n"
-                    + "show_optimizations = " + showOptimizations + "\n"
-                    + "hud_scale = " + hudScale + "\n"
-                    + "hud_bg_alpha = " + hudBgAlpha + "\n"
-                    + "show_bars = " + showBars + "\n";
-            Files.writeString(configPath, content, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            LOGGER.error("Unable to save optimization config", e);
         }
     }
 }

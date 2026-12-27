@@ -1,4 +1,4 @@
-# Create Train Optimization Mod (v2.0.0)
+# Create Train Optimization Mod (v2.2.0)
 
 Create Train Neo 整合包专属稳定性与性能优化模组（NeoForge 1.21.1 / Java 21）。
 
@@ -20,3 +20,26 @@ Create Train Neo 整合包专属稳定性与性能优化模组（NeoForge 1.21.1
    - 支持 `-Dcreatetrain.bench.out=<path>` 基准测试 JSON 自动导出与 `/ctopt status|bench|hud|set|reload` 指令。
 
 按 `O` 打开配置界面（也可使用 `/ctopt` 或 `/createtrain_opt` 命令调整）。
+
+5. **Opt-1 远距被动实体 AI 节流**（v2.1 线新增，纯事件零 mixin）：
+   - `EntityTickEvent.Pre`（NeoForge 公开可取消事件）固定相位：每 4 刻只放行 1 刻，
+     仅作用于"距最近玩家 >48 格、非骑乘/被骑乘、未命名、非投射物、不在黑名单 mod 命名空间"的 Mob。
+   - 与 Sable/Lithium/C2ME 已重写的物理链完全正交（不新增任何 hook）。
+   - **实机 A/B（官方 8.3.0 双端 227 mod，290 牛场，玩家站立 55-75 格）**：
+     MSPT 中位 **11.72 → 6.78 ms（−42.1%）**；Mob.tick −59.2%；TPS 全程 20.00；
+     监听器自身成本 0.16%。同实体数（589）对照窗 −37.2%。
+   - 配置 4 键（`entity_throttle_enabled/skip_factor/distance/blacklist`）、
+     `/ctopt throttle status|on|off|skip|distance|blacklist`、HUD 实时取消计数。
+
+6. **Opt-2 远距流体降频 + 物品实体节流**（v2.2.0 新增）：
+   - **流体降频**（`EntityFluidThrottleMixin`，本模组首个 vanilla 目标注入）：
+     `Entity.updateInWaterStateAndDoFluidPushing` 按 `(gameTime + entityId) % interval` 相位执行（默认 `interval = 3`，与 `skip_factor = 4` 互素，避免相位同余空转），
+     其余刻跳过并保持当前 `isInWater()` 状态。玩家、投射物、Boss（`c:bosses` / Warden）、船/矿车、骑乘、命名/发光及黑名单命名空间实体永不生效。
+   - **物品实体节流**：ItemEntity 每刻做 2 次流体检查（自身 tick + baseTick），且不属于 Mob；
+     现与 Opt-1 共享距离/黑名单/相位闸门。已知副作用：远距物品 Age 减速（×N），近处拾取不受影响。
+   - **无头服务端 A/B（同场 288 牛 + 288 物品实体 + forceload，240s 双轮 TPS 20.00）**：
+     ItemEntity.tick 链 **−81.0%**（24,896 → 4,740 ms）；EntityTickList.forEach **−51.8%**；
+     平均 tickServer **14.35 → 10.46 ms（−27.1%）**。
+   - 配置 4 键（`throttle_items_enabled` / `fluid_throttle_enabled/interval/distance`）、
+     `/ctopt throttle|items|fluid` 指令、O 键 GUI 开关与 HUD "流体(n)" 实时计数。
+

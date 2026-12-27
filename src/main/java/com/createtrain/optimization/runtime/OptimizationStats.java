@@ -9,11 +9,14 @@ public final class OptimizationStats {
     private static volatile boolean strutMixinLoaded = false;
     private static volatile boolean particleMixinLoaded = false;
     private static volatile boolean shadowMixinLoaded = false;
+    private static volatile boolean fluidMixinLoaded = false;
 
     private static final AtomicLong strutTicksProtected = new AtomicLong();
     private static final AtomicLong duplicateExtensionsGuarded = new AtomicLong();
     private static final AtomicLong particlesGuarded = new AtomicLong();
     private static final AtomicLong shadowsCulled = new AtomicLong();
+    private static final AtomicLong ticksThrottled = new AtomicLong();
+    private static final AtomicLong fluidUpdatesThrottled = new AtomicLong();
     private static volatile int lastActiveParticleCount = 0;
 
     private OptimizationStats() {}
@@ -30,6 +33,10 @@ public final class OptimizationStats {
         shadowMixinLoaded = true;
     }
 
+    public static void markFluidMixinLoaded() {
+        fluidMixinLoaded = true;
+    }
+
     public static boolean isStrutMixinLoaded() {
         return strutMixinLoaded;
     }
@@ -40,6 +47,26 @@ public final class OptimizationStats {
 
     public static boolean isShadowMixinLoaded() {
         return shadowMixinLoaded;
+    }
+
+    public static boolean isFluidMixinLoaded() {
+        return fluidMixinLoaded;
+    }
+
+    public static void recordThrottledTick() {
+        ticksThrottled.incrementAndGet();
+    }
+
+    public static long getTicksThrottled() {
+        return ticksThrottled.get();
+    }
+
+    public static void recordFluidUpdateThrottled() {
+        fluidUpdatesThrottled.incrementAndGet();
+    }
+
+    public static long getFluidUpdatesThrottled() {
+        return fluidUpdatesThrottled.get();
     }
 
     public static void recordStrutTickProtected() {

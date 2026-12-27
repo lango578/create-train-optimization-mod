@@ -1,9 +1,11 @@
 .gradle/
 build/
+runs/
 bin/
 bin2/
 javac_args*.txt
 *.class
+/createtrain_optimization-*.jar
 .DS_Store
 .idea/
 *.iml

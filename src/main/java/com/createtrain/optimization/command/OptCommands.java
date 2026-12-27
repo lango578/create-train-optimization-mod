@@ -54,7 +54,42 @@ public final class OptCommands {
                         .then(Commands.literal("shadowCull").then(Commands.argument("enabled", BoolArgumentType.bool())
                                 .executes(c -> setShadowCull(c.getSource(), BoolArgumentType.getBool(c, "enabled")))))
                         .then(Commands.literal("shadowDistance").then(Commands.argument("blocks", IntegerArgumentType.integer(8, 96))
-                                .executes(c -> setShadowDist(c.getSource(), IntegerArgumentType.getInteger(c, "blocks"))))));
+                                .executes(c -> setShadowDist(c.getSource(), IntegerArgumentType.getInteger(c, "blocks"))))))
+                .then(Commands.literal("throttle").requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("status").executes(c -> throttle(c.getSource(), null, null, null, null)))
+                        .then(Commands.literal("on").executes(c -> throttle(c.getSource(), Boolean.TRUE, null, null, null)))
+                        .then(Commands.literal("off").executes(c -> throttle(c.getSource(), Boolean.FALSE, null, null, null)))
+                        .then(Commands.literal("skip").then(Commands.argument("n", IntegerArgumentType.integer(2, 20))
+                                .executes(c -> throttle(c.getSource(), null, IntegerArgumentType.getInteger(c, "n"), null, null))))
+                        .then(Commands.literal("distance").then(Commands.argument("blocks", IntegerArgumentType.integer(0, 512))
+                                .executes(c -> throttle(c.getSource(), null, null, IntegerArgumentType.getInteger(c, "blocks"), null))))
+                        .then(Commands.literal("blacklist").then(Commands.argument("csv", StringArgumentType.greedyString())
+                                .executes(c -> throttle(c.getSource(), null, null, null, StringArgumentType.getString(c, "csv"))))))
+                .then(Commands.literal("items").requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("on").executes(c -> items(c.getSource(), Boolean.TRUE)))
+                        .then(Commands.literal("off").executes(c -> items(c.getSource(), Boolean.FALSE))))
+                .then(Commands.literal("fluid").requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("status").executes(c -> fluid(c.getSource(), null, null, null)))
+                        .then(Commands.literal("on").executes(c -> fluid(c.getSource(), Boolean.TRUE, null, null)))
+                        .then(Commands.literal("off").executes(c -> fluid(c.getSource(), Boolean.FALSE, null, null)))
+                        .then(Commands.literal("interval").then(Commands.argument("n", IntegerArgumentType.integer(2, 8))
+                                .executes(c -> fluid(c.getSource(), null, IntegerArgumentType.getInteger(c, "n"), null))))
+                        .then(Commands.literal("distance").then(Commands.argument("blocks", IntegerArgumentType.integer(0, 512))
+                                .executes(c -> fluid(c.getSource(), null, null, IntegerArgumentType.getInteger(c, "blocks"))))));
+    }
+
+    private static int throttle(CommandSourceStack s, Boolean enabled, Integer skip, Integer distance, String blacklist) {
+        if (enabled != null) com.createtrain.optimization.config.ModConfig.entityThrottleEnabled = enabled;
+        if (skip != null) com.createtrain.optimization.config.ModConfig.entityThrottleSkipFactor = skip;
+        if (distance != null) com.createtrain.optimization.config.ModConfig.entityThrottleDistance = distance;
+        if (blacklist != null) com.createtrain.optimization.config.ModConfig.entityThrottleBlacklist = blacklist.replaceAll("\\s", "");
+        com.createtrain.optimization.config.ModConfig.saveConfig();
+        com.createtrain.optimization.entity.EntityThrottleHandler.refreshFromConfig();
+        send(s, "[CreateTrain] 实体节流: " + (com.createtrain.optimization.config.ModConfig.entityThrottleEnabled ? "开" : "关")
+                + " | skip=" + com.createtrain.optimization.config.ModConfig.entityThrottleSkipFactor
+                + " | dist=" + com.createtrain.optimization.config.ModConfig.entityThrottleDistance
+                + " | 已取消 tick 数=" + com.createtrain.optimization.runtime.OptimizationStats.getTicksThrottled() + "（配置已写盘）");
+        return 1;
     }
 
     private static void send(CommandSourceStack s, String text) {
@@ -66,16 +101,18 @@ public final class OptCommands {
         long heapUsed = (rt.totalMemory() - rt.freeMemory()) / 1048576L;
         long heapMax = rt.maxMemory() / 1048576L;
         send(s, String.format(Locale.ROOT,
-                "[CreateTrain v2.0] Heap=%d/%dMB | StrutsFix=%s(protected=%d) | ParticleGuard=%s(active=%d,guarded=%d) | ShadowCull=%s(%.0fm,culled=%d)",
+                "[CreateTrain v2.2.0] Heap=%d/%dMB | StrutsFix=%s(protected=%d) | ParticleGuard=%s(active=%d,guarded=%d) | ShadowCull=%s(%.0fm,culled=%d) | Throttle=%s(ticks=%d,fluid=%d)",
                 heapUsed, heapMax,
                 ModConfig.enableStrutCmeFix, OptimizationStats.getStrutTicksProtected(),
                 ModConfig.enableParticleBurstGuard, OptimizationStats.getLastActiveParticleCount(), OptimizationStats.getParticlesGuarded(),
-                ModConfig.enableFarShadowCull, ModConfig.shadowCullDistance, OptimizationStats.getShadowsCulled()));
+                ModConfig.enableFarShadowCull, ModConfig.shadowCullDistance, OptimizationStats.getShadowsCulled(),
+                com.createtrain.optimization.entity.EntityThrottleHandler.isFullyActive(), OptimizationStats.getTicksThrottled(),
+                OptimizationStats.getFluidUpdatesThrottled()));
         if (FMLEnvironment.dist == Dist.CLIENT) {
             FrameTelemetryTracker.Snapshot snap = FrameTelemetryTracker.latestSnapshot;
             AsyncHardwareMonitor.Snapshot hw = AsyncHardwareMonitor.latestSnapshot;
             send(s, String.format(Locale.ROOT,
-                    "[CreateTrain v2.0] FPS avg=%.1f | 1%%low=%.1f | 0.1%%low=%.1f | p95=%.1fms | MSPT=%.1fms | GC=%d(%dms)",
+                    "[CreateTrain v2.2.0] FPS avg=%.1f | 1%%low=%.1f | 0.1%%low=%.1f | p95=%.1fms | MSPT=%.1fms | GC=%d(%dms)",
                     snap.avgFps(), snap.onePercentLowFps(), snap.pointOnePercentLowFps(),
                     snap.p95FrameMs(), snap.serverMspt(), hw.gcCount(), hw.gcTimeMs()));
         }
@@ -103,7 +140,30 @@ public final class OptCommands {
 
     private static int reload(CommandSourceStack s) {
         ModConfig.reloadConfig();
+        com.createtrain.optimization.entity.EntityThrottleHandler.refreshFromConfig();
         send(s, "[CreateTrain] 配置已重新加载。");
+        return 1;
+    }
+
+    private static int items(CommandSourceStack s, Boolean enabled) {
+        if (enabled != null) ModConfig.throttleItemsEnabled = enabled;
+        ModConfig.saveConfig();
+        com.createtrain.optimization.entity.EntityThrottleHandler.refreshFromConfig();
+        send(s, "[CreateTrain] 物品实体远距节流=" + ModConfig.throttleItemsEnabled
+                + " | 已取消 tick 数=" + OptimizationStats.getTicksThrottled() + "（配置已写盘）");
+        return 1;
+    }
+
+    private static int fluid(CommandSourceStack s, Boolean enabled, Integer interval, Integer distance) {
+        if (enabled != null) ModConfig.fluidThrottleEnabled = enabled;
+        if (interval != null) ModConfig.fluidThrottleInterval = interval;
+        if (distance != null) ModConfig.fluidThrottleDistance = distance;
+        ModConfig.saveConfig();
+        com.createtrain.optimization.entity.EntityThrottleHandler.refreshFromConfig();
+        send(s, "[CreateTrain] 流体降频: " + (ModConfig.fluidThrottleEnabled ? "开" : "关")
+                + " | interval=" + ModConfig.fluidThrottleInterval
+                + " | dist=" + ModConfig.fluidThrottleDistance
+                + " | 已跳过流体更新=" + OptimizationStats.getFluidUpdatesThrottled() + "（配置已写盘）");
         return 1;
     }
 

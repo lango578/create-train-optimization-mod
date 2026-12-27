@@ -49,7 +49,7 @@ public final class PerformanceHudOverlay {
         AsyncHardwareMonitor.Snapshot hw = AsyncHardwareMonitor.latestSnapshot;
 
         List<HudLine> lines = new ArrayList<>(12);
-        lines.add(new HudLine("§6§l[ Create Train 优化引擎 v2.0 ]"));
+        lines.add(new HudLine("§6§l[ Create Train 优化引擎 v2.2.0 ]"));
 
         if (ModConfig.showFps) {
             int liveFps = mc.getFps();
@@ -87,7 +87,7 @@ public final class PerformanceHudOverlay {
         if (ModConfig.showRam) {
             double heapPct = hw.heapMaxMb() > 0 ? (double) hw.heapUsedMb() / hw.heapMaxMb() * 100.0 : 0.0;
             String heapColor = heapPct < 75 ? "§a" : (heapPct < ModConfig.memoryWarnPercent ? "§e" : "§c");
-            String warnSuffix = (ModConfig.enableMemoryGuard && heapPct >= ModConfig.memoryWarnPercent) ? " §c[高压力]" : "";
+            String warnSuffix = (ModConfig.showMemoryWarning && heapPct >= ModConfig.memoryWarnPercent) ? " §c[高压力]" : "";
             lines.add(new HudLine(
                     String.format(Locale.ROOT, "§7堆内存: %s%.0f%% §7(%d / %d MB)%s",
                             heapColor, heapPct, hw.heapUsedMb(), hw.heapMaxMb(), warnSuffix),
@@ -128,12 +128,14 @@ public final class PerformanceHudOverlay {
 
         if (ModConfig.showOptimizations) {
             lines.add(new HudLine(String.format(Locale.ROOT,
-                    "§7优化: %sStruts§8(%d) %s粒子§8(%d/%d) %s阴影§8(%.0fm:%d)",
+                    "§7优化: %sStruts§8(%d) %s粒子§8(%d/%d) %s阴影§8(%.0fm:%d) %s节流§8(%d) %s流体§8(%d)",
                     ModConfig.enableStrutCmeFix ? "§a✔" : "§c✘", OptimizationStats.getStrutTicksProtected(),
                     ModConfig.enableParticleBurstGuard ? "§a✔" : "§c✘",
                     OptimizationStats.getLastActiveParticleCount(), OptimizationStats.getParticlesGuarded(),
                     ModConfig.enableFarShadowCull ? "§a✔" : "§c✘",
-                    ModConfig.shadowCullDistance, OptimizationStats.getShadowsCulled())));
+                    ModConfig.shadowCullDistance, OptimizationStats.getShadowsCulled(),
+                    ModConfig.entityThrottleEnabled ? "§a✔" : "§c✘", OptimizationStats.getTicksThrottled(),
+                    ModConfig.fluidThrottleEnabled ? "§a✔" : "§c✘", OptimizationStats.getFluidUpdatesThrottled())));
         }
 
         GuiGraphics graphics = event.getGuiGraphics();

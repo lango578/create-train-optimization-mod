@@ -1,6 +1,7 @@
 package com.createtrain.optimization.gui;
 
 import com.createtrain.optimization.config.ModConfig;
+import com.createtrain.optimization.entity.EntityThrottleHandler;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -17,7 +18,7 @@ public class PerformanceConfigScreen extends Screen {
     private final Screen parent;
 
     public PerformanceConfigScreen(Screen parent) {
-        super(Component.literal("Create Train 优化引擎 v2.0 设置"));
+        super(Component.literal("Create Train 优化引擎 v2.2.0 设置"));
         this.parent = parent;
     }
 
@@ -25,10 +26,12 @@ public class PerformanceConfigScreen extends Screen {
     protected void init() {
         super.init();
         int cx = this.width / 2;
-        int y = 34;
+        boolean compact = this.height < 268;
+        int y = compact ? 28 : 34;
         int bw = 175;
-        int bh = 20;
-        int gap = 22;
+        int bh = compact ? 18 : 20;
+        int gap = compact ? 20 : 22;
+        int secGap = compact ? 3 : 5;
 
         // Row 0: HUD Master + Position
         this.addRenderableWidget(Button.builder(
@@ -130,7 +133,7 @@ public class PerformanceConfigScreen extends Screen {
                     ModConfig.enableStrutCmeFix = !ModConfig.enableStrutCmeFix;
                     ModConfig.saveConfig();
                     b.setMessage(Component.literal("Struts 崩溃修复: " + (ModConfig.enableStrutCmeFix ? "§a[开]" : "§c[关]")));
-                }).pos(cx - bw - 4, y + gap * 5 + 6).size(bw, bh).build());
+                }).pos(cx - bw - 4, y + gap * 5 + secGap).size(bw, bh).build());
 
         this.addRenderableWidget(Button.builder(
                 Component.literal("粒子突发限流: " + (ModConfig.enableParticleBurstGuard ? "§a[开]" : "§c[关]")),
@@ -138,7 +141,7 @@ public class PerformanceConfigScreen extends Screen {
                     ModConfig.enableParticleBurstGuard = !ModConfig.enableParticleBurstGuard;
                     ModConfig.saveConfig();
                     b.setMessage(Component.literal("粒子突发限流: " + (ModConfig.enableParticleBurstGuard ? "§a[开]" : "§c[关]")));
-                }).pos(cx + 4, y + gap * 5 + 6).size(bw, bh).build());
+                }).pos(cx + 4, y + gap * 5 + secGap).size(bw, bh).build());
 
         // Row 6: Particle Soft Cap + Far Shadow Cull
         this.addRenderableWidget(Button.builder(
@@ -152,7 +155,7 @@ public class PerformanceConfigScreen extends Screen {
                     ModConfig.particleHardCap = Math.max(next + 1500, 4500);
                     ModConfig.saveConfig();
                     b.setMessage(Component.literal("粒子软上限: §e[" + ModConfig.particleSoftCap + "]"));
-                }).pos(cx - bw - 4, y + gap * 6 + 6).size(bw, bh).build());
+                }).pos(cx - bw - 4, y + gap * 6 + secGap).size(bw, bh).build());
 
         this.addRenderableWidget(Button.builder(
                 Component.literal("远距实体阴影剔除: " + (ModConfig.enableFarShadowCull ? "§a[开]" : "§c[关]")),
@@ -160,9 +163,9 @@ public class PerformanceConfigScreen extends Screen {
                     ModConfig.enableFarShadowCull = !ModConfig.enableFarShadowCull;
                     ModConfig.saveConfig();
                     b.setMessage(Component.literal("远距实体阴影剔除: " + (ModConfig.enableFarShadowCull ? "§a[开]" : "§c[关]")));
-                }).pos(cx + 4, y + gap * 6 + 6).size(bw, bh).build());
+                }).pos(cx + 4, y + gap * 6 + secGap).size(bw, bh).build());
 
-        // Row 7: Shadow Cull Distance
+        // Row 7: Shadow Cull Distance + Opt-1 Entity Throttle
         this.addRenderableWidget(Button.builder(
                 Component.literal("阴影剔除距离: §e[" + (int) ModConfig.shadowCullDistance + " 格]"),
                 b -> {
@@ -173,14 +176,42 @@ public class PerformanceConfigScreen extends Screen {
                     ModConfig.shadowCullDistance = next;
                     ModConfig.saveConfig();
                     b.setMessage(Component.literal("阴影剔除距离: §e[" + (int) ModConfig.shadowCullDistance + " 格]"));
-                }).pos(cx - bw / 2, y + gap * 7 + 6).size(bw, bh).build());
+                }).pos(cx - bw - 4, y + gap * 7 + secGap).size(bw, bh).build());
+
+        this.addRenderableWidget(Button.builder(
+                Component.literal("远距实体节流: " + (ModConfig.entityThrottleEnabled ? "§a[开]" : "§c[关]")),
+                b -> {
+                    ModConfig.entityThrottleEnabled = !ModConfig.entityThrottleEnabled;
+                    ModConfig.saveConfig();
+                    EntityThrottleHandler.refreshFromConfig();
+                    b.setMessage(Component.literal("远距实体节流: " + (ModConfig.entityThrottleEnabled ? "§a[开]" : "§c[关]")));
+                }).pos(cx + 4, y + gap * 7 + secGap).size(bw, bh).build());
+
+        // Row 8: Opt-2 Item Throttle + Fluid Throttle
+        this.addRenderableWidget(Button.builder(
+                Component.literal("远距物品节流: " + (ModConfig.throttleItemsEnabled ? "§a[开]" : "§c[关]")),
+                b -> {
+                    ModConfig.throttleItemsEnabled = !ModConfig.throttleItemsEnabled;
+                    ModConfig.saveConfig();
+                    EntityThrottleHandler.refreshFromConfig();
+                    b.setMessage(Component.literal("远距物品节流: " + (ModConfig.throttleItemsEnabled ? "§a[开]" : "§c[关]")));
+                }).pos(cx - bw - 4, y + gap * 8 + secGap).size(bw, bh).build());
+
+        this.addRenderableWidget(Button.builder(
+                Component.literal("远距流体降频: " + (ModConfig.fluidThrottleEnabled ? "§a[开]" : "§c[关]")),
+                b -> {
+                    ModConfig.fluidThrottleEnabled = !ModConfig.fluidThrottleEnabled;
+                    ModConfig.saveConfig();
+                    EntityThrottleHandler.refreshFromConfig();
+                    b.setMessage(Component.literal("远距流体降频: " + (ModConfig.fluidThrottleEnabled ? "§a[开]" : "§c[关]")));
+                }).pos(cx + 4, y + gap * 8 + secGap).size(bw, bh).build());
 
         this.addRenderableWidget(Button.builder(
                 Component.literal("保存并返回"),
                 b -> {
                     ModConfig.saveConfig();
                     if (this.minecraft != null) this.minecraft.setScreen(this.parent);
-                }).pos(cx - 90, this.height - 26).size(180, bh).build());
+                }).pos(cx - 90, this.height - (compact ? 22 : 26)).size(180, bh).build());
     }
 
     private static String getPosName(String p) {
