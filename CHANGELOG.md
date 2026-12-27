@@ -23,8 +23,9 @@
 - **正向副产品**：
   - 命令树运行面回归门上线：无头服务端 RCON 实测 `/ctopt be|throttle|items|fluid status` 全部
     根层可达（覆盖 v2.2.0 审计发现的括号嵌套教训）。
-  - mixin 活性实证：`be status` 回显 `mixin=true`；A1 窗口跳过计数 588,769→1,332,018 与
-    B-off 窗口冻结形成因果对。
+  - mixin 活性实证（be4 轮，同场 A-B-A 各 120s）：`be status` 回显 `mixin=true`；
+    跳过计数 49,572 → 588,769（A-on）→ 588,769 冻结（B-off）→ 3,172,669（A2-on），
+    `tickBlockEntities` 边 104/76/28 ms，三段 TPS 恒 2400/2400/2400。
   - T1/T2 双端火车场景互证完成（见 docs/PERF_FINDINGS.md 第四轮）：contraption 本体 ≤0.7% 墙钟，
     **不需要火车实体节流**；用户本机第一大项 `tongdarailway` 每刻铺轨 2,908ms 属第三方 mod，
     建议场景侧拆除铺轨机（模组不代打第三方补丁）。
