@@ -39,6 +39,9 @@ public final class ModConfig {
     public static volatile boolean fluidThrottleEnabled = true;
     public static volatile int fluidThrottleInterval = 3;
     public static volatile int fluidThrottleDistance = 32;
+    // Opt-2b: goal-selector & push throttle inside far-entity pass ticks (skip default 3, coprime with 4)
+    public static volatile boolean goalThrottleEnabled = true;
+    public static volatile int goalThrottleSkip = 3;
     // Opt-3 (EXPERIMENTAL, default off): be4 实测纯视觉动力 BE tick ≈0.27µs/个，安全面无收益可拿；
     // 重 BE 全是加工件（红线永不节流）。保留给超大规模工厂用户手动开启。
     public static volatile boolean beThrottleEnabled = false;
@@ -100,6 +103,7 @@ public final class ModConfig {
         fluidThrottleDistance = Math.max(0, Math.min(512, fluidThrottleDistance));
         beThrottleSkip = Math.max(2, Math.min(10, beThrottleSkip));
         beThrottleDistance = Math.max(0, Math.min(512, beThrottleDistance));
+        goalThrottleSkip = Math.max(2, Math.min(8, goalThrottleSkip));
         hudScale = Math.max(0.5f, Math.min(1.75f, hudScale));
         hudBgAlpha = Math.max(0, Math.min(255, hudBgAlpha));
         hudXOffset = Math.max(0, Math.min(1000, hudXOffset));
@@ -173,6 +177,8 @@ public final class ModConfig {
                     case "be_throttle_skip" -> beThrottleSkip = parseInt(value, beThrottleSkip);
                     case "be_throttle_distance" -> beThrottleDistance = parseInt(value, beThrottleDistance);
                     case "be_throttle_whitelist" -> beThrottleWhitelist = value;
+                    case "goal_throttle_enabled" -> goalThrottleEnabled = parseBool(value, goalThrottleEnabled);
+                    case "goal_throttle_skip" -> goalThrottleSkip = parseInt(value, goalThrottleSkip);
                     case "enable_hud" -> enableHud = parseBool(value, enableHud);
                     case "hud_position" -> hudPosition = value.toLowerCase();
                     case "hud_x_offset" -> hudXOffset = parseInt(value, hudXOffset);
@@ -214,7 +220,7 @@ public final class ModConfig {
                 if (parent != null) {
                     Files.createDirectories(parent);
                 }
-                String content = "# Create Train Optimization Engine v2.3.0 Configuration\n"
+                String content = "# Create Train Optimization Engine v2.4.0 Configuration\n"
                         + "# Real Stability & Performance Optimizations\n"
                         + "enable_strut_cme_fix = " + enableStrutCmeFix + "\n"
                         + "enable_particle_burst_guard = " + enableParticleBurstGuard + "\n"
@@ -237,6 +243,8 @@ public final class ModConfig {
                         + "be_throttle_skip = " + beThrottleSkip + "\n"
                         + "be_throttle_distance = " + beThrottleDistance + "\n"
                         + "be_throttle_whitelist = \"" + beThrottleWhitelist + "\"\n"
+                        + "goal_throttle_enabled = " + goalThrottleEnabled + "\n"
+                        + "goal_throttle_skip = " + goalThrottleSkip + "\n"
                         + "\n"
                         + "# HUD & Monitoring\n"
                         + "enable_hud = " + enableHud + "\n"

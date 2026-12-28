@@ -76,6 +76,12 @@ public final class OptCommands {
                                 .executes(c -> fluid(c.getSource(), null, IntegerArgumentType.getInteger(c, "n"), null))))
                         .then(Commands.literal("distance").then(Commands.argument("blocks", IntegerArgumentType.integer(0, 512))
                                 .executes(c -> fluid(c.getSource(), null, null, IntegerArgumentType.getInteger(c, "blocks"))))))
+                .then(Commands.literal("goal").requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("status").executes(c -> goal(c.getSource(), null, null)))
+                        .then(Commands.literal("on").executes(c -> goal(c.getSource(), Boolean.TRUE, null)))
+                        .then(Commands.literal("off").executes(c -> goal(c.getSource(), Boolean.FALSE, null)))
+                        .then(Commands.literal("skip").then(Commands.argument("n", IntegerArgumentType.integer(2, 8))
+                                .executes(c -> goal(c.getSource(), null, IntegerArgumentType.getInteger(c, "n"))))))
                 .then(Commands.literal("be").requires(s -> s.hasPermission(2))
                         .then(Commands.literal("status").executes(c -> beBlockEntity(c.getSource(), null, null, null, null)))
                         .then(Commands.literal("on").executes(c -> beBlockEntity(c.getSource(), Boolean.TRUE, null, null, null)))
@@ -106,6 +112,18 @@ public final class OptCommands {
         s.sendSuccess(() -> Component.literal(text), false);
     }
 
+    private static int goal(CommandSourceStack s, Boolean enabled, Integer skip) {
+        if (enabled != null) ModConfig.goalThrottleEnabled = enabled;
+        if (skip != null) ModConfig.goalThrottleSkip = skip;
+        ModConfig.saveConfig();
+        com.createtrain.optimization.entity.EntityThrottleHandler.refreshFromConfig();
+        send(s, "[CreateTrain] Goal 二级降频(Opt-2b): " + (ModConfig.goalThrottleEnabled ? "开" : "关")
+                + " | skip=" + ModConfig.goalThrottleSkip
+                + " | 距离/黑名单与实体节流共享 | 已跳过决策刻=" + OptimizationStats.getGoalStepsSkipped()
+                + "（配置已写盘）");
+        return 1;
+    }
+
     private static int beBlockEntity(CommandSourceStack s, Boolean enabled, Integer skip, Integer distance, String whitelist) {
         if (enabled != null) ModConfig.beThrottleEnabled = enabled;
         if (skip != null) ModConfig.beThrottleSkip = skip;
@@ -127,20 +145,21 @@ public final class OptCommands {
         long heapUsed = (rt.totalMemory() - rt.freeMemory()) / 1048576L;
         long heapMax = rt.maxMemory() / 1048576L;
         send(s, String.format(Locale.ROOT,
-                "[CreateTrain v2.3.0] Heap=%d/%dMB | StrutsFix=%s(protected=%d) | ParticleGuard=%s(active=%d,guarded=%d) | ShadowCull=%s(%.0fm,culled=%d) | Throttle=%s(ticks=%d,fluid=%d) | BE=%s(skipped=%d)",
+                "[CreateTrain v2.4.0] Heap=%d/%dMB | StrutsFix=%s(protected=%d) | ParticleGuard=%s(active=%d,guarded=%d) | ShadowCull=%s(%.0fm,culled=%d) | Throttle=%s(ticks=%d,fluid=%d,goal=%d) | BE=en:%s,mixin:%s(skipped=%d)",
                 heapUsed, heapMax,
                 ModConfig.enableStrutCmeFix, OptimizationStats.getStrutTicksProtected(),
                 ModConfig.enableParticleBurstGuard, OptimizationStats.getLastActiveParticleCount(), OptimizationStats.getParticlesGuarded(),
                 ModConfig.enableFarShadowCull, ModConfig.shadowCullDistance, OptimizationStats.getShadowsCulled(),
                 com.createtrain.optimization.entity.EntityThrottleHandler.isFullyActive(), OptimizationStats.getTicksThrottled(),
-                OptimizationStats.getFluidUpdatesThrottled(),
+                OptimizationStats.getFluidUpdatesThrottled(), OptimizationStats.getGoalStepsSkipped(),
+                ModConfig.beThrottleEnabled,
                 com.createtrain.optimization.blockentity.BlockEntityThrottleHandler.isFullyActive(),
                 OptimizationStats.getBlockEntitiesSkipped()));
         if (FMLEnvironment.dist == Dist.CLIENT) {
             FrameTelemetryTracker.Snapshot snap = FrameTelemetryTracker.latestSnapshot;
             AsyncHardwareMonitor.Snapshot hw = AsyncHardwareMonitor.latestSnapshot;
             send(s, String.format(Locale.ROOT,
-                    "[CreateTrain v2.3.0] FPS avg=%.1f | 1%%low=%.1f | 0.1%%low=%.1f | p95=%.1fms | MSPT=%.1fms | GC=%d(%dms)",
+                    "[CreateTrain v2.4.0] FPS avg=%.1f | 1%%low=%.1f | 0.1%%low=%.1f | p95=%.1fms | MSPT=%.1fms | GC=%d(%dms)",
                     snap.avgFps(), snap.onePercentLowFps(), snap.pointOnePercentLowFps(),
                     snap.p95FrameMs(), snap.serverMspt(), hw.gcCount(), hw.gcTimeMs()));
         }

@@ -3,7 +3,7 @@
 根命令：`/createtrain_opt`，完整等价别名：`/ctopt`。
 
 - 权限等级 `0`（所有玩家可用）：`status`、`bench`
-- 权限等级 `2`（OP / 单人主机）：`reload`、`hud`、`set`、`throttle`、`items`、`fluid`、`be`
+- 权限等级 `2`（OP / 单人主机）：`reload`、`hud`、`set`、`throttle`、`items`、`fluid`、`goal`、`be`
 
 ## 子命令一览
 
@@ -31,6 +31,9 @@
 | `/ctopt fluid on\|off` | 无 | 2 | 开启/关闭 Opt-2 远距流体降频 |
 | `/ctopt fluid interval <n>` | `2–8` | 2 | 设置流体更新相位周期（默认 `3`） |
 | `/ctopt fluid distance <blocks>` | `0–512` | 2 | 设置流体降频玩家保护距离（`0` = 不限距离） |
+| `/ctopt goal status` | 无 | 2 | 查看 Opt-2b 决策降频参数与累计跳过决策刻 |
+| `/ctopt goal on\|off` | 无 | 2 | 开启/关闭 Opt-2b（写盘+立即生效） |
+| `/ctopt goal skip <n>` | `2–8` | 2 | 决策相位周期（默认 `3`，须与 skip_factor 互素） |
 | `/ctopt be status` | 无 | 2 | 查看 Opt-3 方块实体节流参数、mixin 活性与累计跳过次数 |
 | `/ctopt be on\|off` | 无 | 2 | 开启/关闭 Opt-3（实验特性：实测视觉轴 BE 成本极低，默认关；超大工厂可手动启用） |
 | `/ctopt be skip <n>` | `2–10` | 2 | BE 降频相位周期（默认 `2`） |

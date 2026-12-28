@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'com.createtrain.optimization'
-version = '2.3.0-1.21.1'
+version = '2.4.0-1.21.1'
 
 base {
     archivesName = 'createtrain_optimization'

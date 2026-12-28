@@ -6,7 +6,9 @@
   "mixins": [
     "StrutBlockEntityCmeFixMixin",
     "EntityFluidThrottleMixin",
-    "SmartBlockEntityTickerThrottleMixin"
+    "SmartBlockEntityTickerThrottleMixin",
+    "MobGoalThrottleMixin",
+    "LivingEntityPushThrottleMixin"
   ],
   "client": [
     "ClientExtensionsDuplicateGuardMixin",

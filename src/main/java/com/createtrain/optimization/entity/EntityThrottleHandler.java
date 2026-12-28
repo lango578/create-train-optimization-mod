@@ -42,6 +42,9 @@ public final class EntityThrottleHandler {
     // 默认 3（与 skipFactor=4 互素），避免与 Opt-1 相位同余导致流体降频空转
     private static volatile int fluidInterval = 3;
     private static volatile long fluidDistanceSq = 32L * 32L;
+    // Opt-2b：放行刻内 goal/push 二级降频（默认 3，与 skipFactor=4 互素防同余空转）
+    private static volatile boolean goalEnabled = true;
+    private static volatile int goalSkip = 3;
 
     private EntityThrottleHandler() {
     }
@@ -69,6 +72,9 @@ public final class EntityThrottleHandler {
         fluidInterval = fi < 2 ? 2 : Math.min(fi, 8);
         int fd = ModConfig.fluidThrottleDistance;
         fluidDistanceSq = fd <= 0 ? -1L : (long) fd * fd;
+        goalEnabled = ModConfig.goalThrottleEnabled;
+        int gs = ModConfig.goalThrottleSkip;
+        goalSkip = gs < 2 ? 2 : Math.min(gs, 8);
         String csv = ModConfig.entityThrottleBlacklist;
         Set<String> next = new HashSet<>();
         if (csv != null) {
@@ -127,6 +133,35 @@ public final class EntityThrottleHandler {
         }
         OptimizationStats.recordThrottledTick();
         event.setCanceled(true);
+    }
+
+    /**
+     * Opt-2b：MobGoalThrottleMixin / LivingEntityPushThrottleMixin 的共享门卫。
+     * 返回 true 表示本刻跳过 serverAiStep / pushEntities。相位用 goalSkip（默认 3，
+     * 与 Opt-1 的 skipFactor=4 互素，保证放行刻里也有刻做决策）；豁免面与 Opt-1 相同：
+     * Boss/Warden/骑乘/被骑乘/命名/发光/客户端侧/黑名单命名空间/近场（48 格内）。
+     */
+    public static boolean shouldSkipGoalAI(Mob e) {
+        if (!goalEnabled) return false;
+        if (e.level().isClientSide) return false;
+        if (((e.level().getGameTime() + e.getId()) % goalSkip) == 0) return false;
+        if (e.isPassenger() || e.getVehicle() != null) return false;
+        if (e.hasCustomName() || e.isCurrentlyGlowing()) return false;
+        if (e.getType().is(Tags.EntityTypes.BOSSES) || e instanceof Warden) return false;
+        ResourceLocation key = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType());
+        if (key != null && blacklist.contains(key.getNamespace())) return false;
+        if (!(e.level() instanceof ServerLevel level)) return false;
+        long dsq = distanceSq;
+        if (dsq < 0L) return true; // 不限距离（最激进）
+        List<ServerPlayer> players = level.players();
+        double x = e.getX(), y = e.getY(), z = e.getZ();
+        for (int i = 0, n = players.size(); i < n; i++) {
+            ServerPlayer p = players.get(i);
+            if (p.level() != level) continue;
+            double dx = p.getX() - x, dy = p.getY() - y, dz = p.getZ() - z;
+            if (dx * dx + dy * dy + dz * dz <= dsq) return false;
+        }
+        return true;
     }
 
     /**

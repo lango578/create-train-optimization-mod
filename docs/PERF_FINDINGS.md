@@ -242,3 +242,24 @@ Sable/Lithium/C2ME 不覆盖、据此立项 Opt-2"的归因**不成立**——�
    加工件，类继承匹配不可用）：Simple/Bracketed/DirectionalShaftHalves/SpeedGauge/StressGauge。
 6. 环境差异记录：用户本机 NeoForge 21.1.234/JDK25/373mod ≠ 伙伴 21.1.268/8.3.0 基底——
    后续验收以"两端都跑 A-B-A"为准绳。
+
+---
+
+## 第六轮证据：Opt-2b（远距 Mob 决策二级降频）立项依据（2026-12-28）
+
+数据源（毫秒口径，父→子边）：
+- j220 牛场（2.2.0 全开，240s）：`Mob.serverAiStep` 1,300ms、`GoalSelector.tick` 964ms
+  （canUse 276 / start 244）、`PathNavigation.tick` 152ms、`pushEntities` 1,460ms
+  （其中 `Level.getEntities` 扫描 1,396ms）——合计 ≈2,900ms/240s ≈ **1.2% 墙钟**，
+  且全部发生在 Opt-1 已放行的 1/4 刻内部，属现存节流未覆盖的增量。
+- 伙伴 T2 车站（真机 180s）：`serverAiStep` 532ms，其中 `Villager.customServerAiStep` 472ms
+  ——村民工作 AI 是车站场景的主要决策成本，Opt-2b 一并覆盖（serverAiStep 内联调用）。
+- i211 对照（Opt-1 生效前）：`serverAiStep` 2,580ms / `pushEntities→getEntities` 1,416ms，
+  与 j220 差值方向一致，确认计量稳定。
+
+设计约束（吸取 fluid interval 同余教训）：
+- `goal_throttle_skip` 默认 **3**（与 skipFactor=4 互素）：Opt-1 放行刻 `(gt+id)≡0 (mod 4)`
+  中仍恰有 1/3 的刻 `(gt+id)≡0 (mod 3)` 执行决策——不会被同余全跳，也不会全跑。
+- 只动 `serverAiStep`（决策）与 `pushEntities`（推挤扫描）；`travel/move`（运动积分）不动，
+  远距实体位置连续性保持。
+- 豁免面与 Opt-1 完全共享（Boss/Warden/骑乘/命名/发光/黑名单/48 格近场/客户端）。

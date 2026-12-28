@@ -36,6 +36,8 @@
 | `be_throttle_skip` | 整数 | `2` | 2–10（越界钳制） | BE 降频相位：`(gameTime + pos.asLong()) % N == 0` 那刻正常 tick，其余刻对白名单 BE 跳过整刻 |
 | `be_throttle_distance` | 整数 | `48` | 0–512；**0/负=不限距离（最激进）** | 仅当方块到本维度最近玩家距离 > 阈值才降频 |
 | `be_throttle_whitelist` | 字符串 | 5 个 Create 类 FQN | 逗号分隔类名 | 精确匹配（非前缀/非继承）；清空后等效关闭；示例：`com.simibubi.create.content.kinetics.simpleRelays.SimpleKineticBlockEntity` |
+| `goal_throttle_enabled` | 布尔 | `true` | true/false | **Opt-2b 远距 Mob 决策二级降频**：在 Opt-1 放行刻内部再按相位跳过 `Mob.serverAiStep`（目标选择器/村民工作 AI 等）与 `LivingEntity.pushEntities`（推挤扫描）。移动不受影响；Boss/Warden/骑乘/命名/发光/黑名单/近场豁免；距离与名单与实体节流共享 |
+| `goal_throttle_skip` | 整数 | `3` | 2–8（越界钳制） | 决策相位 N：`(gameTime + entityId) % N == 0` 的刻执行 AI 决策。**默认 3 与 skipFactor=4 互素**（若同为 2 的幂会与 Opt-1 放行刻同余空转，教训同 fluid interval） |
 | `enable_hud` | 布尔 | `true` | true/false | 性能监控 HUD 总开关 |
 | `hud_position` | 字符串 | `"top_left"` | `top_left`/`top_right`/`bottom_left`/`bottom_right` | HUD 停靠角落 |
 | `hud_x_offset` / `hud_y_offset` | 整数 | `10` / `10` | 0–1000 | HUD 边距偏移（像素） |

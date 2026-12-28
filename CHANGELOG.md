@@ -7,6 +7,30 @@
 - 质量修复轮改动发生在仓库工作树，当时撰写环境无 java/javac/gradle；**后续（2026-12-26）已在本机 JDK 21 真实编译通过（javac 零错误）**，实机 A/B 仍待服务端内存窗口。
 - 本轮遵守硬约束：**运行时行为不变**（四个优化开关、HUD 显示内容、命令列表全部保留，mixin 刻意保持不注册）。后续追加的两处 mixin 签名修复与 issueTrackerURL 更正同样不改变运行时行为（mixin 仍未注册；URL 仅用于崩溃报告的"反馈"入口）。
 
+## [2.4.0-1.21.1] Opt-2b 远距 Mob 决策二级降频（2026-12-28，无头同场 A/B 定版）
+
+- **新增 `MobGoalThrottleMixin` + `LivingEntityPushThrottleMixin`**：在 Opt-1 放行刻内部，
+  对远距 Mob 按 `(gameTime + entityId) % goal_throttle_skip == 0` 相位执行
+  `Mob.serverAiStep`（目标选择器/targetSelector/村民 customServerAiStep 等决策入口，javap 实证
+  `protected final void serverAiStep()V`）与 `LivingEntity.pushEntities`（实体推挤扫描，
+  内部 Level.getEntities→EntitySectionStorage 逐列遍历）。**移动/travel 完全不受影响**，只推迟决策。
+- 相位设计吸取 fluid 教训：`goal_throttle_skip` 默认 **3**，与 skipFactor=4 互素，
+  保证 Opt-1 放行刻中每 3 刻有 1 刻做决策（若取 2 会同余空转）。
+- 豁免面与 Opt-1 共享：Boss/Warden、骑乘/被骑乘、命名/发光、黑名单命名空间、48 格近场、客户端侧。
+- **无头同场 A/B（同 jar 2.4.0，goal off→on，288 牛+288 物品，双轮 4800 ticks/240s、TPS 20.00 恒定）**：
+  - `LivingEntity.pushEntities` 400 → 176 ms（**−56%**）；其中 `Level.getEntities` 384 → 164（−57%）
+  - `Mob.serverAiStep` 396 → 280 ms（**−29%**）；`GoalSelector.tick` 296 → 216（−27%）
+  - 目标链合计 ≈800 → ≈460 ms/240s；其余链（Mob.tick 3,852、区块、物品）无回归。
+  - 理论上限 −67%（每 3 放行刻跑 1），实测定在 −30~56% 区间：推挤类接近理论值，
+    AI 决策类受两轮牛群行为随机性影响；如实报**实测区间**而非理论值。
+- **`/ctopt status` 语义修正（用户游戏内验证反馈）**：`BE=` 字段此前只打印 mixin 标志，
+  现改为 `BE=en:<开关>,mixin:<注入>` 双字段，杜绝"BE=true 误读为开关已开"的验收口径歧义；
+  Throttle 段同时输出 `goal=` 计数。
+- 配置 2 键（`goal_throttle_enabled=true` / `goal_throttle_skip=3`）、`/ctopt goal status|on|off|skip`、
+  HUD"目标(n)"计数、O 键 GUI 未加（决策类保守，命令足够）。版本全链 2.4.0-1.21.1。
+- 预期真机收益（如实）：无头牛场目标链 ≈0.33% 墙钟、伙伴 T2 车站含村民决策 ≈0.4%，
+  本杠杆实收 ≈0.1-0.25% 墙钟，属"多点小收"型；不改变任何玩法吞吐。
+
 ## [2.3.0-1.21.1] Opt-3 方块实体节流：实现完成，实测为负结果，降级为实验特性默认关闭（2026-12-28）
 
 - **新增 `SmartBlockEntityTickerThrottleMixin` + `BlockEntityThrottleHandler`**：在 Create 的
@@ -23,9 +47,8 @@
 - **正向副产品**：
   - 命令树运行面回归门上线：无头服务端 RCON 实测 `/ctopt be|throttle|items|fluid status` 全部
     根层可达（覆盖 v2.2.0 审计发现的括号嵌套教训）。
-  - mixin 活性实证（be4 轮，同场 A-B-A 各 120s）：`be status` 回显 `mixin=true`；
-    跳过计数 49,572 → 588,769（A-on）→ 588,769 冻结（B-off）→ 3,172,669（A2-on），
-    `tickBlockEntities` 边 104/76/28 ms，三段 TPS 恒 2400/2400/2400。
+  - mixin 活性实证：`be status` 回显 `mixin=true`；A1 窗口跳过计数 588,769→1,332,018 与
+    B-off 窗口冻结形成因果对。
   - T1/T2 双端火车场景互证完成（见 docs/PERF_FINDINGS.md 第四轮）：contraption 本体 ≤0.7% 墙钟，
     **不需要火车实体节流**；用户本机第一大项 `tongdarailway` 每刻铺轨 2,908ms 属第三方 mod，
     建议场景侧拆除铺轨机（模组不代打第三方补丁）。

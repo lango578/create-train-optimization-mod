@@ -1,4 +1,4 @@
-# Create Train Optimization Mod (v2.3.0)
+# Create Train Optimization Mod (v2.4.0)
 
 Create Train Neo 整合包专属稳定性与性能优化模组（NeoForge 1.21.1 / Java 21）。
 
@@ -54,3 +54,12 @@ Create Train Neo 整合包专属稳定性与性能优化模组（NeoForge 1.21.1
      仅在数千视觉 BE 的超大工厂手动开启（`/ctopt be on`，HUD/GUI/配置齐全，随时可关）。
    - 配套产物：命令树运行面回归门（`/ctopt be|throttle|items|fluid status` 根层可达实测通过）、
      mixin 活性回显（`mixin=true`）与 A-B-A 计数冻结因果对，均入 docs/CHANGELOG。
+
+8. **Opt-2b 远距 Mob 决策二级降频**（v2.4.0 新增，默认开启）：
+   - `MobGoalThrottleMixin`（`Mob.serverAiStep`）+ `LivingEntityPushThrottleMixin`（`pushEntities`）：
+     在 Opt-1 放行刻内部按 `(gameTime + entityId) % goal_throttle_skip`（默认 3，与 4 互素防同余空转）
+     执行 AI 决策与推挤扫描；移动不受影响，Boss/Warden/村民以外豁免面与 Opt-1 共享。
+   - 无头同场 A/B（同 jar 开关对照，TPS 恒 20）：pushEntities **−56%**、serverAiStep **−29%**、
+     GoalSelector.tick −27%；目标链 800 → 460 ms/240s。真机预期 +0.1~0.25% 墙钟，零玩法吞吐影响。
+   - `/ctopt goal status|on|off|skip`、配置 2 键、HUD"目标(n)"；`/ctopt status` 的 BE 字段
+     同时打印开关与 mixin 状态（按游戏内验证反馈修正口径）。

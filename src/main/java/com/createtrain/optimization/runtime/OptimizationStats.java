@@ -18,6 +18,7 @@ public final class OptimizationStats {
     private static final AtomicLong ticksThrottled = new AtomicLong();
     private static final AtomicLong fluidUpdatesThrottled = new AtomicLong();
     private static final AtomicLong beTicksSkipped = new AtomicLong();
+    private static final AtomicLong goalStepsSkipped = new AtomicLong();
     private static volatile int lastActiveParticleCount = 0;
 
     private OptimizationStats() {}
@@ -76,6 +77,14 @@ public final class OptimizationStats {
 
     public static long getBlockEntitiesSkipped() {
         return beTicksSkipped.get();
+    }
+
+    public static void recordGoalStepSkipped() {
+        goalStepsSkipped.incrementAndGet();
+    }
+
+    public static long getGoalStepsSkipped() {
+        return goalStepsSkipped.get();
     }
 
     public static void recordStrutTickProtected() {

@@ -5,11 +5,13 @@ license="MIT"
 
 [[mods]]
 modId="createtrain_optimization"
-version="2.3.0-1.21.1"
+version="2.4.0-1.21.1"
 displayName="Create Train Optimization Engine"
 authors="Create Train Modpack Team"
 description='''
 Dedicated NeoForge 1.21.1 stability & performance optimization mod for Create Train Neo.
+v2.4.0:
+- Opt-2b: far-mob goal-selector & push throttling inside Opt-1 pass ticks (Mob/LivingEntity mixins, phase skip default 3 coprime with 4; movement/travel untouched; Boss/Warden/mount/named/glowing/blacklist/nearby exempt). Status line now reports BE=en/mixin separately (game-verified doc fix).
 v2.3.0:
 - Opt-3 (EXPERIMENTAL, default OFF): far visual-only block-entity tick throttle (SmartBlockEntityTicker gate, exact-class whitelist of relay/gauge kinetic BEs). Headless measurement showed decorative kinetic BE ticks cost ~0.27us each (104 ms/120 s for 153 spinning shafts); heavy BE ticks belong to processing blocks this mod never throttles. Opt-in for very large factories.
 v2.2.0:

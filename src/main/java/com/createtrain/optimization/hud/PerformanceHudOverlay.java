@@ -49,7 +49,7 @@ public final class PerformanceHudOverlay {
         AsyncHardwareMonitor.Snapshot hw = AsyncHardwareMonitor.latestSnapshot;
 
         List<HudLine> lines = new ArrayList<>(12);
-        lines.add(new HudLine("§6§l[ Create Train 优化引擎 v2.3.0 ]"));
+        lines.add(new HudLine("§6§l[ Create Train 优化引擎 v2.4.0 ]"));
 
         if (ModConfig.showFps) {
             int liveFps = mc.getFps();
@@ -128,7 +128,7 @@ public final class PerformanceHudOverlay {
 
         if (ModConfig.showOptimizations) {
             lines.add(new HudLine(String.format(Locale.ROOT,
-                    "§7优化: %sStruts§8(%d) %s粒子§8(%d/%d) %s阴影§8(%.0fm:%d) %s节流§8(%d) %s流体§8(%d) %s方块§8(%d)",
+                    "§7优化: %sStruts§8(%d) %s粒子§8(%d/%d) %s阴影§8(%.0fm:%d) %s节流§8(%d) %s流体§8(%d) %s目标§8(%d) %s方块§8(%d)",
                     ModConfig.enableStrutCmeFix ? "§a✔" : "§c✘", OptimizationStats.getStrutTicksProtected(),
                     ModConfig.enableParticleBurstGuard ? "§a✔" : "§c✘",
                     OptimizationStats.getLastActiveParticleCount(), OptimizationStats.getParticlesGuarded(),
@@ -136,6 +136,7 @@ public final class PerformanceHudOverlay {
                     ModConfig.shadowCullDistance, OptimizationStats.getShadowsCulled(),
                     ModConfig.entityThrottleEnabled ? "§a✔" : "§c✘", OptimizationStats.getTicksThrottled(),
                     ModConfig.fluidThrottleEnabled ? "§a✔" : "§c✘", OptimizationStats.getFluidUpdatesThrottled(),
+                    ModConfig.goalThrottleEnabled ? "§a✔" : "§c✘", OptimizationStats.getGoalStepsSkipped(),
                     ModConfig.beThrottleEnabled ? "§a✔" : "§c✘", OptimizationStats.getBlockEntitiesSkipped())));
         }
 
