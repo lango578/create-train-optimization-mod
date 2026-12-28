@@ -48,12 +48,12 @@ public class CreateTrainOptimizationMod {
             NeoForge.EVENT_BUS.addListener(PerformanceHudOverlay::onRenderGuiPost);
             NeoForge.EVENT_BUS.addListener(KeyInputHandler::onClientTick);
             modEventBus.addListener(KeyInputHandler::onRegisterKeyMappings);
-            LOGGER.info("[CreateTrainOptimization v2.2.0] Registered client telemetry, async HW monitor, HUD & keybind (O).");
+            LOGGER.info("[CreateTrainOptimization v2.4.0] Registered client telemetry, async HW monitor, HUD & keybind (O).");
         }
     }
 
     private void onCommonSetup(FMLCommonSetupEvent event) {
-        LOGGER.info("[CreateTrainOptimization v2.2.0] Common setup complete.");
+        LOGGER.info("[CreateTrainOptimization v2.4.0] Common setup complete.");
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
