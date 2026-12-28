@@ -26,6 +26,7 @@
 - **`/ctopt status` 语义修正（用户游戏内验证反馈）**：`BE=` 字段此前只打印 mixin 标志，
   现改为 `BE=en:<开关>,mixin:<注入>` 双字段，杜绝"BE=true 误读为开关已开"的验收口径歧义；
   Throttle 段同时输出 `goal=` 计数。
+- `set` 分支追加三条命令（RCON 冒烟实测根层回显通过）：`/ctopt set particleCullDistance <12-128>`、`/ctopt set memoryWarn <bool>`、`/ctopt set memoryPercent <60-98>`——至此模组全部可调项均可命令化，无需手改 toml。
 - 配置 2 键（`goal_throttle_enabled=true` / `goal_throttle_skip=3`）、`/ctopt goal status|on|off|skip`、
   HUD"目标(n)"计数、O 键 GUI 未加（决策类保守，命令足够）。版本全链 2.4.0-1.21.1。
 - 预期真机收益（如实）：无头牛场目标链 ≈0.33% 墙钟、伙伴 T2 车站含村民决策 ≈0.4%，
