@@ -21,6 +21,9 @@
 | `/ctopt set particleSoftCap <cap>` | `500–12000` | 2 | 调整粒子软上限（硬上限自动不低于 `max(cap+1500, 4500)`） |
 | `/ctopt set shadowCull <bool>` | `true/false` | 2 | 开关远距实体平面阴影剔除 |
 | `/ctopt set shadowDistance <blocks>` | `8–96` | 2 | 调整阴影剔除距离（格） |
+| `/ctopt set particleCullDistance <blocks>` | `12–128` | 2 | 爆发粒子剔除半径（软上限之外仅裁此距离以外的粒子） |
+| `/ctopt set memoryWarn <true\|false>` | 布尔 | 2 | 堆内存压力预警开关 |
+| `/ctopt set memoryPercent <n>` | `60–98` | 2 | 内存预警阈值百分比 |
 | `/ctopt throttle status` | 无 | 2 | 查看 Opt-1 实体节流参数与累计取消 tick 数 |
 | `/ctopt throttle on\|off` | 无 | 2 | 开启/关闭远距实体节流（即时生效并写盘） |
 | `/ctopt throttle skip <n>` | `2–20` | 2 | 设置相位放行间隔（每 `n` 刻放行 1 刻） |

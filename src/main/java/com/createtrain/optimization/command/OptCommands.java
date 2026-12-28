@@ -54,7 +54,13 @@ public final class OptCommands {
                         .then(Commands.literal("shadowCull").then(Commands.argument("enabled", BoolArgumentType.bool())
                                 .executes(c -> setShadowCull(c.getSource(), BoolArgumentType.getBool(c, "enabled")))))
                         .then(Commands.literal("shadowDistance").then(Commands.argument("blocks", IntegerArgumentType.integer(8, 96))
-                                .executes(c -> setShadowDist(c.getSource(), IntegerArgumentType.getInteger(c, "blocks"))))))
+                                .executes(c -> setShadowDist(c.getSource(), IntegerArgumentType.getInteger(c, "blocks")))))
+                        .then(Commands.literal("particleCullDistance").then(Commands.argument("blocks", IntegerArgumentType.integer(12, 128))
+                                .executes(c -> setParticleCull(c.getSource(), IntegerArgumentType.getInteger(c, "blocks")))))
+                        .then(Commands.literal("memoryWarn").then(Commands.argument("enabled", BoolArgumentType.bool())
+                                .executes(c -> setMemoryWarn(c.getSource(), BoolArgumentType.getBool(c, "enabled")))))
+                        .then(Commands.literal("memoryPercent").then(Commands.argument("pct", IntegerArgumentType.integer(60, 98))
+                                .executes(c -> setMemoryPct(c.getSource(), IntegerArgumentType.getInteger(c, "pct"))))))
                 .then(Commands.literal("throttle").requires(s -> s.hasPermission(2))
                         .then(Commands.literal("status").executes(c -> throttle(c.getSource(), null, null, null, null)))
                         .then(Commands.literal("on").executes(c -> throttle(c.getSource(), Boolean.TRUE, null, null, null)))
@@ -273,6 +279,27 @@ public final class OptCommands {
         ModConfig.enableFarShadowCull = value;
         ModConfig.saveConfig();
         send(s, "[CreateTrain] 远距实体阴影剔除=" + value);
+        return 1;
+    }
+
+    private static int setParticleCull(CommandSourceStack s, int blocks) {
+        ModConfig.particleCullDistance = blocks;
+        ModConfig.saveConfig();
+        send(s, "[CreateTrain] 粒子剔除距离=" + ModConfig.particleCullDistance + " 格（软上限外爆发粒子仅裁此距离之外）");
+        return 1;
+    }
+
+    private static int setMemoryWarn(CommandSourceStack s, boolean enabled) {
+        ModConfig.showMemoryWarning = enabled;
+        ModConfig.saveConfig();
+        send(s, "[CreateTrain] 内存压力预警=" + enabled);
+        return 1;
+    }
+
+    private static int setMemoryPct(CommandSourceStack s, int pct) {
+        ModConfig.memoryWarnPercent = pct;
+        ModConfig.saveConfig();
+        send(s, "[CreateTrain] 内存预警阈值=" + ModConfig.memoryWarnPercent + "%（堆占用超过后 HUD 红字提醒）");
         return 1;
     }
 
