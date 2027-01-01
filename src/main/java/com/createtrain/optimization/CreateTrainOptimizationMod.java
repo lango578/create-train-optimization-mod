@@ -24,7 +24,7 @@ public class CreateTrainOptimizationMod {
 
     public CreateTrainOptimizationMod(IEventBus modEventBus) {
         ModConfig.loadConfig(FMLPaths.CONFIGDIR.get().resolve("createtrain_optimization.toml"));
-        LOGGER.info("[CreateTrainOptimization v2.4.0] Loaded config (cores={}, strutCmeFix={}, particleGuard={}, farShadowCull={}, entityThrottle={}, throttleItems={}, fluidThrottle={}, beThrottle={}, goalThrottle={})",
+        LOGGER.info("[CreateTrainOptimization v2.4.1] Loaded config (cores={}, strutCmeFix={}, particleGuard={}, farShadowCull={}, entityThrottle={}, throttleItems={}, fluidThrottle={}, beThrottle={}, goalThrottle={})",
                 ModConfig.detectedCores,
                 ModConfig.enableStrutCmeFix,
                 ModConfig.enableParticleBurstGuard,
@@ -48,12 +48,12 @@ public class CreateTrainOptimizationMod {
             NeoForge.EVENT_BUS.addListener(PerformanceHudOverlay::onRenderGuiPost);
             NeoForge.EVENT_BUS.addListener(KeyInputHandler::onClientTick);
             modEventBus.addListener(KeyInputHandler::onRegisterKeyMappings);
-            LOGGER.info("[CreateTrainOptimization v2.4.0] Registered client telemetry, async HW monitor, HUD & keybind (O).");
+            LOGGER.info("[CreateTrainOptimization v2.4.1] Registered client telemetry, async HW monitor, HUD & keybind (O).");
         }
     }
 
     private void onCommonSetup(FMLCommonSetupEvent event) {
-        LOGGER.info("[CreateTrainOptimization v2.4.0] Common setup complete.");
+        LOGGER.info("[CreateTrainOptimization v2.4.1] Common setup complete.");
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {

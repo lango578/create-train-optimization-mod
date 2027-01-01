@@ -20,10 +20,13 @@ public abstract class LivingEntityPushThrottleMixin {
 
     @Inject(method = "pushEntities()V", at = @At("HEAD"), cancellable = true)
     private void createtrain$throttlePush(CallbackInfo ci) {
+        if (!OptimizationStats.isPushMixinLoaded()) {
+            OptimizationStats.markPushMixinLoaded();
+        }
         LivingEntity self = (LivingEntity) (Object) this;
         if (!(self instanceof Mob mob)) return;
         if (EntityThrottleHandler.shouldSkipGoalAI(mob)) {
-            OptimizationStats.recordGoalStepSkipped();
+            OptimizationStats.recordPushStepSkipped();
             ci.cancel();
         }
     }

@@ -23,6 +23,9 @@ public abstract class MobGoalThrottleMixin {
 
     @Inject(method = "serverAiStep()V", at = @At("HEAD"), cancellable = true)
     private void createtrain$throttleGoalStep(CallbackInfo ci) {
+        if (!OptimizationStats.isGoalMixinLoaded()) {
+            OptimizationStats.markGoalMixinLoaded();
+        }
         Mob self = (Mob) (Object) this;
         if (EntityThrottleHandler.shouldSkipGoalAI(self)) {
             OptimizationStats.recordGoalStepSkipped();

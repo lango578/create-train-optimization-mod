@@ -7,6 +7,14 @@
 - 质量修复轮改动发生在仓库工作树，当时撰写环境无 java/javac/gradle；**后续（2026-12-26）已在本机 JDK 21 真实编译通过（javac 零错误）**，实机 A/B 仍待服务端内存窗口。
 - 本轮遵守硬约束：**运行时行为不变**（四个优化开关、HUD 显示内容、命令列表全部保留，mixin 刻意保持不注册）。后续追加的两处 mixin 签名修复与 issueTrackerURL 更正同样不改变运行时行为（mixin 仍未注册；URL 仅用于崩溃报告的"反馈"入口）。
 
+## [2.4.1-1.21.1] 合入审查修复与遥测口径补全（2027-01-01）
+
+- **修复 `/ctopt reload` 漏刷方块实体节流器**：`OptCommands.reload()` 补全 `BlockEntityThrottleHandler.refreshFromConfig()`，手改 `createtrain_optimization.toml` 中 `be_throttle_*` 键后重载立即生效。
+- **拆分 Opt-2b 决策与推挤计数并补全遥测 JSON**：
+  - `OptimizationStats` 新增独立 `pushStepsSkipped`（`LivingEntityPushThrottleMixin`）与 `goalMixinLoaded` / `pushMixinLoaded` 实证标志，消除同一刻跳过 `serverAiStep` 与 `pushEntities` 时在 `goalStepsSkipped` 上重复累加的问题；`/ctopt status` 与 HUD 分别显示 AI 决策与推挤跳过计数（`目标(goal/push)`）。
+  - `FrameTelemetryTracker` 导出的压测 JSON 补齐 `goal_steps_skipped`、`push_steps_skipped`、`be_ticks_skipped` 与 `mixins_loaded.goal_throttle / push_throttle / be_throttle`。
+- **补全坐骑被骑乘豁免**：`EntityThrottleHandler` 三处门卫（`onEntityTickPre` / `shouldSkipGoalAI` / `shouldSkipFluidUpdate`）将冗余的 `e.isPassenger() || e.getVehicle() != null` 修正为 `e.isPassenger() || e.isVehicle()`，同时豁免乘客与正被骑乘的坐骑。
+
 ## [2.4.0-1.21.1] Opt-2b 远距 Mob 决策二级降频（2026-12-28，无头同场 A/B 定版）
 
 - **新增 `MobGoalThrottleMixin` + `LivingEntityPushThrottleMixin`**：在 Opt-1 放行刻内部，

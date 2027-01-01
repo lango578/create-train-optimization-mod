@@ -112,7 +112,7 @@ public final class EntityThrottleHandler {
         long gt = e.level().getGameTime();
         if (((gt + e.getId()) % skipFactor) == 0) return;
 
-        if (e.isPassenger() || e.getVehicle() != null) return;
+        if (e.isPassenger() || e.isVehicle()) return;
         if (e.hasCustomName() || e.isCurrentlyGlowing()) return;
         if (!isItem && (e.getType().is(Tags.EntityTypes.BOSSES) || e instanceof Warden)) return;
 
@@ -145,7 +145,7 @@ public final class EntityThrottleHandler {
         if (!goalEnabled) return false;
         if (e.level().isClientSide) return false;
         if (((e.level().getGameTime() + e.getId()) % goalSkip) == 0) return false;
-        if (e.isPassenger() || e.getVehicle() != null) return false;
+        if (e.isPassenger() || e.isVehicle()) return false;
         if (e.hasCustomName() || e.isCurrentlyGlowing()) return false;
         if (e.getType().is(Tags.EntityTypes.BOSSES) || e instanceof Warden) return false;
         ResourceLocation key = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType());
@@ -173,7 +173,7 @@ public final class EntityThrottleHandler {
         if (e.level().isClientSide) return false;
         if (e instanceof Player || e instanceof Projectile) return false;
         if (((e.level().getGameTime() + e.getId()) % fluidInterval) == 0) return false;
-        if (e.isPassenger() || e.getVehicle() != null) return false;
+        if (e.isPassenger() || e.isVehicle()) return false;
         if (e.hasCustomName() || e.isCurrentlyGlowing()) return false;
         if (e.getType().is(Tags.EntityTypes.BOSSES)
                 || e.getType().is(Tags.EntityTypes.BOATS)

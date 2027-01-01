@@ -10,6 +10,8 @@ public final class OptimizationStats {
     private static volatile boolean particleMixinLoaded = false;
     private static volatile boolean shadowMixinLoaded = false;
     private static volatile boolean fluidMixinLoaded = false;
+    private static volatile boolean goalMixinLoaded = false;
+    private static volatile boolean pushMixinLoaded = false;
 
     private static final AtomicLong strutTicksProtected = new AtomicLong();
     private static final AtomicLong duplicateExtensionsGuarded = new AtomicLong();
@@ -19,6 +21,7 @@ public final class OptimizationStats {
     private static final AtomicLong fluidUpdatesThrottled = new AtomicLong();
     private static final AtomicLong beTicksSkipped = new AtomicLong();
     private static final AtomicLong goalStepsSkipped = new AtomicLong();
+    private static final AtomicLong pushStepsSkipped = new AtomicLong();
     private static volatile int lastActiveParticleCount = 0;
 
     private OptimizationStats() {}
@@ -39,6 +42,14 @@ public final class OptimizationStats {
         fluidMixinLoaded = true;
     }
 
+    public static void markGoalMixinLoaded() {
+        goalMixinLoaded = true;
+    }
+
+    public static void markPushMixinLoaded() {
+        pushMixinLoaded = true;
+    }
+
     public static boolean isStrutMixinLoaded() {
         return strutMixinLoaded;
     }
@@ -53,6 +64,14 @@ public final class OptimizationStats {
 
     public static boolean isFluidMixinLoaded() {
         return fluidMixinLoaded;
+    }
+
+    public static boolean isGoalMixinLoaded() {
+        return goalMixinLoaded;
+    }
+
+    public static boolean isPushMixinLoaded() {
+        return pushMixinLoaded;
     }
 
     public static void recordThrottledTick() {
@@ -85,6 +104,14 @@ public final class OptimizationStats {
 
     public static long getGoalStepsSkipped() {
         return goalStepsSkipped.get();
+    }
+
+    public static void recordPushStepSkipped() {
+        pushStepsSkipped.incrementAndGet();
+    }
+
+    public static long getPushStepsSkipped() {
+        return pushStepsSkipped.get();
     }
 
     public static void recordStrutTickProtected() {

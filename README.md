@@ -1,4 +1,4 @@
-# Create Train Optimization Mod (v2.4.0)
+# Create Train Optimization Mod (v2.4.1)
 
 Create Train Neo 整合包专属稳定性与性能优化模组（NeoForge 1.21.1 / Java 21）。
 

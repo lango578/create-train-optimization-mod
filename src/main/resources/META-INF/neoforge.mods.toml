@@ -5,11 +5,13 @@ license="MIT"
 
 [[mods]]
 modId="createtrain_optimization"
-version="2.4.0-1.21.1"
+version="2.4.1-1.21.1"
 displayName="Create Train Optimization Engine"
 authors="Create Train Modpack Team"
 description='''
 Dedicated NeoForge 1.21.1 stability & performance optimization mod for Create Train Neo.
+v2.4.1:
+- Audit polish on v2.4.0: fixes /ctopt reload missing BlockEntityThrottleHandler refresh, separates goal AI vs push entity skip counters and exports goal/push/BE telemetry & mixin-loaded flags in /ctopt bench JSON, and fixes mount exemption to check both isPassenger() and isVehicle().
 v2.4.0:
 - Opt-2b: far-mob goal-selector & push throttling inside Opt-1 pass ticks (Mob/LivingEntity mixins, phase skip default 3 coprime with 4; movement/travel untouched; Boss/Warden/mount/named/glowing/blacklist/nearby exempt). Status line now reports BE=en/mixin separately (game-verified doc fix).
 v2.3.0:

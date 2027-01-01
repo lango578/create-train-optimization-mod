@@ -159,7 +159,7 @@ public final class FrameTelemetryTracker {
             }
             String json = String.format(Locale.ROOT,
                     "{\n"
-                            + "  \"version\": \"2.4.0-1.21.1\",\n"
+                            + "  \"version\": \"2.4.1-1.21.1\",\n"
                             + "  \"timestamp_ms\": %d,\n"
                             + "  \"frame_samples\": %d,\n"
                             + "  \"avg_fps\": %.2f,\n"
@@ -184,11 +184,17 @@ public final class FrameTelemetryTracker {
                             + "  \"strut_ticks_protected\": %d,\n"
                             + "  \"ticks_throttled\": %d,\n"
                             + "  \"fluid_updates_throttled\": %d,\n"
+                            + "  \"goal_steps_skipped\": %d,\n"
+                            + "  \"push_steps_skipped\": %d,\n"
+                            + "  \"be_ticks_skipped\": %d,\n"
                             + "  \"mixins_loaded\": {\n"
                             + "    \"strut_cme_fix\": %s,\n"
                             + "    \"particle_burst_guard\": %s,\n"
                             + "    \"far_shadow_cull\": %s,\n"
-                            + "    \"fluid_throttle\": %s\n"
+                            + "    \"fluid_throttle\": %s,\n"
+                            + "    \"goal_throttle\": %s,\n"
+                            + "    \"push_throttle\": %s,\n"
+                            + "    \"be_throttle\": %s\n"
                             + "  }\n"
                             + "}\n",
                     System.currentTimeMillis(),
@@ -215,10 +221,16 @@ public final class FrameTelemetryTracker {
                     OptimizationStats.getStrutTicksProtected(),
                     OptimizationStats.getTicksThrottled(),
                     OptimizationStats.getFluidUpdatesThrottled(),
+                    OptimizationStats.getGoalStepsSkipped(),
+                    OptimizationStats.getPushStepsSkipped(),
+                    OptimizationStats.getBlockEntitiesSkipped(),
                     OptimizationStats.isStrutMixinLoaded(),
                     OptimizationStats.isParticleMixinLoaded(),
                     OptimizationStats.isShadowMixinLoaded(),
-                    OptimizationStats.isFluidMixinLoaded()
+                    OptimizationStats.isFluidMixinLoaded(),
+                    OptimizationStats.isGoalMixinLoaded(),
+                    OptimizationStats.isPushMixinLoaded(),
+                    com.createtrain.optimization.blockentity.BlockEntityThrottleHandler.isFullyActive()
             );
             Path tmp = targetPath.resolveSibling(targetPath.getFileName() + ".tmp");
             Files.writeString(tmp, json, StandardCharsets.UTF_8);

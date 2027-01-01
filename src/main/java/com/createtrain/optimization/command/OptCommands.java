@@ -125,7 +125,8 @@ public final class OptCommands {
         com.createtrain.optimization.entity.EntityThrottleHandler.refreshFromConfig();
         send(s, "[CreateTrain] Goal 二级降频(Opt-2b): " + (ModConfig.goalThrottleEnabled ? "开" : "关")
                 + " | skip=" + ModConfig.goalThrottleSkip
-                + " | 距离/黑名单与实体节流共享 | 已跳过决策刻=" + OptimizationStats.getGoalStepsSkipped()
+                + " | 距离/黑名单与实体节流共享 | 已跳过 AI=" + OptimizationStats.getGoalStepsSkipped()
+                + ", 推挤=" + OptimizationStats.getPushStepsSkipped()
                 + "（配置已写盘）");
         return 1;
     }
@@ -151,13 +152,13 @@ public final class OptCommands {
         long heapUsed = (rt.totalMemory() - rt.freeMemory()) / 1048576L;
         long heapMax = rt.maxMemory() / 1048576L;
         send(s, String.format(Locale.ROOT,
-                "[CreateTrain v2.4.0] Heap=%d/%dMB | StrutsFix=%s(protected=%d) | ParticleGuard=%s(active=%d,guarded=%d) | ShadowCull=%s(%.0fm,culled=%d) | Throttle=%s(ticks=%d,fluid=%d,goal=%d) | BE=en:%s,mixin:%s(skipped=%d)",
+                "[CreateTrain v2.4.1] Heap=%d/%dMB | StrutsFix=%s(protected=%d) | ParticleGuard=%s(active=%d,guarded=%d) | ShadowCull=%s(%.0fm,culled=%d) | Throttle=%s(ticks=%d,fluid=%d,goal=%d,push=%d) | BE=en:%s,mixin:%s(skipped=%d)",
                 heapUsed, heapMax,
                 ModConfig.enableStrutCmeFix, OptimizationStats.getStrutTicksProtected(),
                 ModConfig.enableParticleBurstGuard, OptimizationStats.getLastActiveParticleCount(), OptimizationStats.getParticlesGuarded(),
                 ModConfig.enableFarShadowCull, ModConfig.shadowCullDistance, OptimizationStats.getShadowsCulled(),
                 com.createtrain.optimization.entity.EntityThrottleHandler.isFullyActive(), OptimizationStats.getTicksThrottled(),
-                OptimizationStats.getFluidUpdatesThrottled(), OptimizationStats.getGoalStepsSkipped(),
+                OptimizationStats.getFluidUpdatesThrottled(), OptimizationStats.getGoalStepsSkipped(), OptimizationStats.getPushStepsSkipped(),
                 ModConfig.beThrottleEnabled,
                 com.createtrain.optimization.blockentity.BlockEntityThrottleHandler.isFullyActive(),
                 OptimizationStats.getBlockEntitiesSkipped()));
@@ -165,7 +166,7 @@ public final class OptCommands {
             FrameTelemetryTracker.Snapshot snap = FrameTelemetryTracker.latestSnapshot;
             AsyncHardwareMonitor.Snapshot hw = AsyncHardwareMonitor.latestSnapshot;
             send(s, String.format(Locale.ROOT,
-                    "[CreateTrain v2.4.0] FPS avg=%.1f | 1%%low=%.1f | 0.1%%low=%.1f | p95=%.1fms | MSPT=%.1fms | GC=%d(%dms)",
+                    "[CreateTrain v2.4.1] FPS avg=%.1f | 1%%low=%.1f | 0.1%%low=%.1f | p95=%.1fms | MSPT=%.1fms | GC=%d(%dms)",
                     snap.avgFps(), snap.onePercentLowFps(), snap.pointOnePercentLowFps(),
                     snap.p95FrameMs(), snap.serverMspt(), hw.gcCount(), hw.gcTimeMs()));
         }
@@ -194,6 +195,7 @@ public final class OptCommands {
     private static int reload(CommandSourceStack s) {
         ModConfig.reloadConfig();
         com.createtrain.optimization.entity.EntityThrottleHandler.refreshFromConfig();
+        com.createtrain.optimization.blockentity.BlockEntityThrottleHandler.refreshFromConfig();
         send(s, "[CreateTrain] 配置已重新加载。");
         return 1;
     }
