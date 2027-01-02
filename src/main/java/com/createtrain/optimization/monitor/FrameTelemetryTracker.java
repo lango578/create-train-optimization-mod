@@ -159,7 +159,7 @@ public final class FrameTelemetryTracker {
             }
             String json = String.format(Locale.ROOT,
                     "{\n"
-                            + "  \"version\": \"2.4.1-1.21.1\",\n"
+                            + "  \"version\": \"2.4.2-1.21.1\",\n"
                             + "  \"timestamp_ms\": %d,\n"
                             + "  \"frame_samples\": %d,\n"
                             + "  \"avg_fps\": %.2f,\n"

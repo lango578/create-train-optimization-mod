@@ -5,11 +5,13 @@ license="MIT"
 
 [[mods]]
 modId="createtrain_optimization"
-version="2.4.1-1.21.1"
+version="2.4.2-1.21.1"
 displayName="Create Train Optimization Engine"
 authors="Create Train Modpack Team"
 description='''
 Dedicated NeoForge 1.21.1 stability & performance optimization mod for Create Train Neo.
+v2.4.2:
+- Fixes /ctopt status Throttle readout to display both switch and handler state (Throttle=en:<bool>,mixin:<bool>), matching BE=en/mixin semantics.
 v2.4.1:
 - Audit polish on v2.4.0: fixes /ctopt reload missing BlockEntityThrottleHandler refresh, separates goal AI vs push entity skip counters and exports goal/push/BE telemetry & mixin-loaded flags in /ctopt bench JSON, and fixes mount exemption to check both isPassenger() and isVehicle().
 v2.4.0:

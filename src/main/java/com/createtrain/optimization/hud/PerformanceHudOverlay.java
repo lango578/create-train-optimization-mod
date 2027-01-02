@@ -49,7 +49,7 @@ public final class PerformanceHudOverlay {
         AsyncHardwareMonitor.Snapshot hw = AsyncHardwareMonitor.latestSnapshot;
 
         List<HudLine> lines = new ArrayList<>(12);
-        lines.add(new HudLine("§6§l[ Create Train 优化引擎 v2.4.1 ]"));
+        lines.add(new HudLine("§6§l[ Create Train 优化引擎 v2.4.2 ]"));
 
         if (ModConfig.showFps) {
             int liveFps = mc.getFps();

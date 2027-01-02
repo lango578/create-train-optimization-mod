@@ -7,6 +7,10 @@
 - 质量修复轮改动发生在仓库工作树，当时撰写环境无 java/javac/gradle；**后续（2026-12-26）已在本机 JDK 21 真实编译通过（javac 零错误）**，实机 A/B 仍待服务端内存窗口。
 - 本轮遵守硬约束：**运行时行为不变**（四个优化开关、HUD 显示内容、命令列表全部保留，mixin 刻意保持不注册）。后续追加的两处 mixin 签名修复与 issueTrackerURL 更正同样不改变运行时行为（mixin 仍未注册；URL 仅用于崩溃报告的"反馈"入口）。
 
+## [2.4.2-1.21.1] 统一 `/ctopt status` 节流开关显示语义（2027-01-02）
+
+- **修正 `/ctopt status` 摘要中 `Throttle=` 显示语义**：与 `BE=en:<开关>,mixin:<注入>` 保持一致，改为 `Throttle=en:<开关>,mixin:<状态>`，避免执行 `/ctopt throttle off` 后总览行仍显示 `Throttle=true` 造成误读（此前实际拦截逻辑已正确停用，仅状态摘要展示处理器加载态）。
+
 ## [2.4.1-1.21.1] 合入审查修复与遥测口径补全（2027-01-01）
 
 - **修复 `/ctopt reload` 漏刷方块实体节流器**：`OptCommands.reload()` 补全 `BlockEntityThrottleHandler.refreshFromConfig()`，手改 `createtrain_optimization.toml` 中 `be_throttle_*` 键后重载立即生效。

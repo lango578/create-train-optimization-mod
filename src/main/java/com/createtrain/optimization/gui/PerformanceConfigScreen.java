@@ -18,7 +18,7 @@ public class PerformanceConfigScreen extends Screen {
     private final Screen parent;
 
     public PerformanceConfigScreen(Screen parent) {
-        super(Component.literal("Create Train 优化引擎 v2.4.1 设置"));
+        super(Component.literal("Create Train 优化引擎 v2.4.2 设置"));
         this.parent = parent;
     }
 

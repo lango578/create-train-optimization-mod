@@ -220,7 +220,7 @@ public final class ModConfig {
                 if (parent != null) {
                     Files.createDirectories(parent);
                 }
-                String content = "# Create Train Optimization Engine v2.4.1 Configuration\n"
+                String content = "# Create Train Optimization Engine v2.4.2 Configuration\n"
                         + "# Real Stability & Performance Optimizations\n"
                         + "enable_strut_cme_fix = " + enableStrutCmeFix + "\n"
                         + "enable_particle_burst_guard = " + enableParticleBurstGuard + "\n"

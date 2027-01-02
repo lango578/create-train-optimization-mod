@@ -152,11 +152,12 @@ public final class OptCommands {
         long heapUsed = (rt.totalMemory() - rt.freeMemory()) / 1048576L;
         long heapMax = rt.maxMemory() / 1048576L;
         send(s, String.format(Locale.ROOT,
-                "[CreateTrain v2.4.1] Heap=%d/%dMB | StrutsFix=%s(protected=%d) | ParticleGuard=%s(active=%d,guarded=%d) | ShadowCull=%s(%.0fm,culled=%d) | Throttle=%s(ticks=%d,fluid=%d,goal=%d,push=%d) | BE=en:%s,mixin:%s(skipped=%d)",
+                "[CreateTrain v2.4.2] Heap=%d/%dMB | StrutsFix=%s(protected=%d) | ParticleGuard=%s(active=%d,guarded=%d) | ShadowCull=%s(%.0fm,culled=%d) | Throttle=en:%s,mixin:%s(ticks=%d,fluid=%d,goal=%d,push=%d) | BE=en:%s,mixin:%s(skipped=%d)",
                 heapUsed, heapMax,
                 ModConfig.enableStrutCmeFix, OptimizationStats.getStrutTicksProtected(),
                 ModConfig.enableParticleBurstGuard, OptimizationStats.getLastActiveParticleCount(), OptimizationStats.getParticlesGuarded(),
                 ModConfig.enableFarShadowCull, ModConfig.shadowCullDistance, OptimizationStats.getShadowsCulled(),
+                ModConfig.entityThrottleEnabled,
                 com.createtrain.optimization.entity.EntityThrottleHandler.isFullyActive(), OptimizationStats.getTicksThrottled(),
                 OptimizationStats.getFluidUpdatesThrottled(), OptimizationStats.getGoalStepsSkipped(), OptimizationStats.getPushStepsSkipped(),
                 ModConfig.beThrottleEnabled,
@@ -166,7 +167,7 @@ public final class OptCommands {
             FrameTelemetryTracker.Snapshot snap = FrameTelemetryTracker.latestSnapshot;
             AsyncHardwareMonitor.Snapshot hw = AsyncHardwareMonitor.latestSnapshot;
             send(s, String.format(Locale.ROOT,
-                    "[CreateTrain v2.4.1] FPS avg=%.1f | 1%%low=%.1f | 0.1%%low=%.1f | p95=%.1fms | MSPT=%.1fms | GC=%d(%dms)",
+                    "[CreateTrain v2.4.2] FPS avg=%.1f | 1%%low=%.1f | 0.1%%low=%.1f | p95=%.1fms | MSPT=%.1fms | GC=%d(%dms)",
                     snap.avgFps(), snap.onePercentLowFps(), snap.pointOnePercentLowFps(),
                     snap.p95FrameMs(), snap.serverMspt(), hw.gcCount(), hw.gcTimeMs()));
         }
