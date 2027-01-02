@@ -1,5 +1,7 @@
 package com.createtrain.optimization.gui;
 
+import com.createtrain.optimization.blockentity.BlockEntityThrottleHandler;
+import com.createtrain.optimization.chunk.ChunkFreezeHandler;
 import com.createtrain.optimization.config.ModConfig;
 import com.createtrain.optimization.entity.EntityThrottleHandler;
 import net.minecraft.client.gui.GuiGraphics;
@@ -18,7 +20,7 @@ public class PerformanceConfigScreen extends Screen {
     private final Screen parent;
 
     public PerformanceConfigScreen(Screen parent) {
-        super(Component.literal("Create Train 优化引擎 v2.4.2 设置"));
+        super(Component.literal("Create Train 优化引擎 v2.5.0 设置"));
         this.parent = parent;
     }
 
@@ -26,12 +28,13 @@ public class PerformanceConfigScreen extends Screen {
     protected void init() {
         super.init();
         int cx = this.width / 2;
-        boolean compact = this.height < 268;
-        int y = compact ? 28 : 34;
+        boolean ultraCompact = this.height < 260;
+        boolean compact = this.height < 310;
+        int y = ultraCompact ? 24 : (compact ? 26 : 32);
         int bw = 175;
-        int bh = compact ? 18 : 20;
-        int gap = compact ? 20 : 22;
-        int secGap = compact ? 3 : 5;
+        int bh = ultraCompact ? 15 : (compact ? 17 : 20);
+        int gap = ultraCompact ? 17 : (compact ? 19 : 22);
+        int secGap = ultraCompact ? 2 : (compact ? 3 : 5);
 
         // Row 0: HUD Master + Position
         this.addRenderableWidget(Button.builder(
@@ -126,7 +129,7 @@ public class PerformanceConfigScreen extends Screen {
                     b.setMessage(Component.literal("背景透明度: §b[" + ModConfig.hudBgAlpha + "]"));
                 }).pos(cx + 4, y + gap * 4).size(bw, bh).build());
 
-        // Row 5: Real optimization toggles - Struts CME Fix + Particle Guard
+        // Row 5: Struts CME Fix + Particle Guard
         this.addRenderableWidget(Button.builder(
                 Component.literal("Struts 崩溃修复: " + (ModConfig.enableStrutCmeFix ? "§a[开]" : "§c[关]")),
                 b -> {
@@ -206,12 +209,49 @@ public class PerformanceConfigScreen extends Screen {
                     b.setMessage(Component.literal("远距流体降频: " + (ModConfig.fluidThrottleEnabled ? "§a[开]" : "§c[关]")));
                 }).pos(cx + 4, y + gap * 8 + secGap).size(bw, bh).build());
 
+        // Row 9: Opt-2b Goal/Push AI Throttle + Opt-3 Create Visual BE Throttle
+        this.addRenderableWidget(Button.builder(
+                Component.literal("远距 AI/推挤降频: " + (ModConfig.goalThrottleEnabled ? "§a[开]" : "§c[关]")),
+                b -> {
+                    ModConfig.goalThrottleEnabled = !ModConfig.goalThrottleEnabled;
+                    ModConfig.saveConfig();
+                    EntityThrottleHandler.refreshFromConfig();
+                    b.setMessage(Component.literal("远距 AI/推挤降频: " + (ModConfig.goalThrottleEnabled ? "§a[开]" : "§c[关]")));
+                }).pos(cx - bw - 4, y + gap * 9 + secGap).size(bw, bh).build());
+
+        this.addRenderableWidget(Button.builder(
+                Component.literal("视觉 BE 节流(实验): " + (ModConfig.beThrottleEnabled ? "§a[开]" : "§c[关]")),
+                b -> {
+                    ModConfig.beThrottleEnabled = !ModConfig.beThrottleEnabled;
+                    ModConfig.saveConfig();
+                    BlockEntityThrottleHandler.refreshFromConfig();
+                    b.setMessage(Component.literal("视觉 BE 节流(实验): " + (ModConfig.beThrottleEnabled ? "§a[开]" : "§c[关]")));
+                }).pos(cx + 4, y + gap * 9 + secGap).size(bw, bh).build());
+
+        // Row 10: Opt-4 Chunk Freeze Toggle + Memory Pressure Warning
+        this.addRenderableWidget(Button.builder(
+                Component.literal("区域冻结总开关: " + (ModConfig.freezeEnabled ? "§a[开]" : "§c[关]")),
+                b -> {
+                    ModConfig.freezeEnabled = !ModConfig.freezeEnabled;
+                    ModConfig.saveConfig();
+                    ChunkFreezeHandler.refreshFromConfig();
+                    b.setMessage(Component.literal("区域冻结总开关: " + (ModConfig.freezeEnabled ? "§a[开]" : "§c[关]")));
+                }).pos(cx - bw - 4, y + gap * 10 + secGap).size(bw, bh).build());
+
+        this.addRenderableWidget(Button.builder(
+                Component.literal("内存压力预警: " + (ModConfig.showMemoryWarning ? "§a[开]" : "§c[关]")),
+                b -> {
+                    ModConfig.showMemoryWarning = !ModConfig.showMemoryWarning;
+                    ModConfig.saveConfig();
+                    b.setMessage(Component.literal("内存压力预警: " + (ModConfig.showMemoryWarning ? "§a[开]" : "§c[关]")));
+                }).pos(cx + 4, y + gap * 10 + secGap).size(bw, bh).build());
+
         this.addRenderableWidget(Button.builder(
                 Component.literal("保存并返回"),
                 b -> {
                     ModConfig.saveConfig();
                     if (this.minecraft != null) this.minecraft.setScreen(this.parent);
-                }).pos(cx - 90, this.height - (compact ? 22 : 26)).size(180, bh).build());
+                }).pos(cx - 90, this.height - (ultraCompact ? 18 : (compact ? 21 : 25))).size(180, bh).build());
     }
 
     private static String getPosName(String p) {
@@ -231,8 +271,8 @@ public class PerformanceConfigScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt);
-        g.drawCenteredString(this.font, this.title, this.width / 2, 10, 0xFFFFAA00);
-        g.drawCenteredString(this.font, "§7零渲染线程阻塞异步监控 + 真实防崩溃/帧时间保护项", this.width / 2, 21, 0xAAAAAA);
+        g.drawCenteredString(this.font, this.title, this.width / 2, 7, 0xFFFFAA00);
+        g.drawCenteredString(this.font, "§7零渲染线程阻塞异步监控 + 真实防崩溃/帧时间保护项", this.width / 2, 16, 0xAAAAAA);
     }
 
     @Override

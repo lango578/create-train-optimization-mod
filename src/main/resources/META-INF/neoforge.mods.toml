@@ -5,29 +5,23 @@ license="MIT"
 
 [[mods]]
 modId="createtrain_optimization"
-version="2.4.2-1.21.1"
+version="2.5.0-1.21.1"
 displayName="Create Train Optimization Engine"
 authors="Create Train Modpack Team"
 description='''
 Dedicated NeoForge 1.21.1 stability & performance optimization mod for Create Train Neo.
-v2.4.2:
-- Fixes /ctopt status Throttle readout to display both switch and handler state (Throttle=en:<bool>,mixin:<bool>), matching BE=en/mixin semantics.
-v2.4.1:
-- Audit polish on v2.4.0: fixes /ctopt reload missing BlockEntityThrottleHandler refresh, separates goal AI vs push entity skip counters and exports goal/push/BE telemetry & mixin-loaded flags in /ctopt bench JSON, and fixes mount exemption to check both isPassenger() and isVehicle().
-v2.4.0:
-- Opt-2b: far-mob goal-selector & push throttling inside Opt-1 pass ticks (Mob/LivingEntity mixins, phase skip default 3 coprime with 4; movement/travel untouched; Boss/Warden/mount/named/glowing/blacklist/nearby exempt). Status line now reports BE=en/mixin separately (game-verified doc fix).
+v2.5.0:
+- Opt-4 区域冻结（/ctopt freeze here|rect|remove|clear）：手动圈选闲置矩形区块，区内 Mob/物品实体与 Create 系 Smart BE 每刻 0 tick；火车链（trains.* BE、骑乘/坐骑）、Boss/Warden、命名/发光与黑名单实体永久豁免；单区限 128 区块边长与世界边界保护，区域持久化。
+- 全量安全与稳定性加固：修复 PDH 关机句柄竞态与泄漏、帧遥测并发数组竞态与渲染线程异步写盘、坐骑 isVehicle 豁免、旁观者忽略、配置清空/NaN/特殊字符防护、/ctopt bench OP 权限、/ctopt reload 全处理器刷新、客户端扩展保留首个实例与专用服务端跨端隔离。
+
+v2.4.x:
+- Opt-2b: far-mob goal-selector & push throttling inside Opt-1 pass ticks (separate goal/push counters & mixin telemetry, /ctopt status Throttle=en/mixin split).
 v2.3.0:
-- Opt-3 (EXPERIMENTAL, default OFF): far visual-only block-entity tick throttle (SmartBlockEntityTicker gate, exact-class whitelist of relay/gauge kinetic BEs). Headless measurement showed decorative kinetic BE ticks cost ~0.27us each (104 ms/120 s for 153 spinning shafts); heavy BE ticks belong to processing blocks this mod never throttles. Opt-in for very large factories.
+- Opt-3 (EXPERIMENTAL, default OFF): far visual-only block-entity tick throttle (SmartBlockEntityTicker gate, exact-class whitelist of relay/gauge kinetic BEs).
 v2.2.0:
-- Opt-2: far fluid-state refresh interval throttle (Entity mixin, default 1/3 ticks coprime with skipFactor=4, server-side only) and far item-entity tick throttle. Exempts players, projectiles, bosses, boats, minecarts, mounts, named/glowing entities, and blacklisted mod namespaces (including create/railways/sable/aeronautics/touhou_little_maid/cataclysm/etc.).
-v2.1.1:
-- Fixes entity throttle phase inversion: only 1/N of ticks are now run for far passive mobs (N-1 of N cancelled), instead of cancelling only 1/N.
-v2.0.0 Features:
-- Fixes Struts (StrutBlockEntity.tick) ConcurrentModificationException server crash.
-- Distance-aware adaptive particle burst limiter (preserves close-range combat & factory particles).
-- Configurable far entity blob-shadow culling (zero gameplay loss).
-- Zero-stutter off-thread hardware, JVM Heap/GC, and active-adapter VRAM monitor.
-- Zero-allocation FPS / 1% Low / 0.1% Low / MSPT frame-time tracker & benchmark exporter.
+- Opt-2: far fluid-state refresh interval throttle and far item-entity tick throttle.
+v2.0.0:
+- Struts CME fix, distance-aware particle burst guard, far entity blob-shadow culling, off-thread hardware monitor & zero-allocation frame telemetry.
 '''
 
 [[mixins]]

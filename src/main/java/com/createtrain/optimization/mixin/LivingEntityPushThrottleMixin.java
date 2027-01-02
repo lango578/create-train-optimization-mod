@@ -10,10 +10,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Opt-2b 附带：远距 Mob 的 pushEntities（实体间推挤扫描，内部走
- * Level.getEntities→EntitySectionStorage 全列扫描）同相位降频。
- * j220 实测 pushEntities 1,460ms/240s（其中 getEntities 1,396ms）。
- * 只对 Mob 生效（物品/经验球不命中此门卫）；豁免面与 serverAiStep 门卫一致。
+ * Opt-2b 附带：远距 Mob 的 pushEntities（实体间推挤扫描）同相位降频。
+ * 独立记入 pushStepsSkipped 计数，避免与 serverAiStep 混记翻倍。
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityPushThrottleMixin {

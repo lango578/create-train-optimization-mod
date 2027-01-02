@@ -25,7 +25,8 @@ import java.util.List;
 /**
  * Single low-priority background daemon thread collecting CPU, JVM Heap, GC,
  * system RAM, and (opt-in) Windows PDH GPU/VRAM metrics completely off the render thread.
- * Eliminates all 1 Hz render-thread JNA stalls and debug-file disk spam from v1.x.
+ * All native PDH handles are opened, polled, and closed exclusively by {@code workerThread}
+ * so shutdown hooks can never race with native {@code pdh.dll} calls.
  */
 public final class AsyncHardwareMonitor {
     private static final Logger LOGGER = LoggerFactory.getLogger("CreateTrainOptimization-HW");
@@ -51,7 +52,7 @@ public final class AsyncHardwareMonitor {
     public static volatile Snapshot latestSnapshot = Snapshot.EMPTY;
     private static volatile String activeGpuRenderer = "";
     private static volatile boolean running = false;
-    private static Thread workerThread;
+    private static volatile Thread workerThread;
 
     // Windows PDH handles (owned exclusively by workerThread)
     private static Pointer gpuUtilQuery = null;
@@ -104,16 +105,21 @@ public final class AsyncHardwareMonitor {
     public static synchronized void start() {
         if (running) return;
         running = true;
-        workerThread = new Thread(AsyncHardwareMonitor::runLoop, "CreateTrain-HW-Monitor");
-        workerThread.setDaemon(true);
-        workerThread.setPriority(Thread.MIN_PRIORITY);
-        workerThread.start();
+        Thread t = new Thread(AsyncHardwareMonitor::runLoop, "CreateTrain-HW-Monitor");
+        t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY);
+        workerThread = t;
+        t.start();
         Runtime.getRuntime().addShutdownHook(new Thread(AsyncHardwareMonitor::shutdown, "CreateTrain-HW-Shutdown"));
     }
 
+    /** Signals workerThread to stop and self-close PDH handles cleanly (never closes PDH cross-thread). */
     public static void shutdown() {
         running = false;
-        closePdhQueries();
+        Thread t = workerThread;
+        if (t != null) {
+            t.interrupt();
+        }
     }
 
     private static void runLoop() {
@@ -126,119 +132,128 @@ public final class AsyncHardwareMonitor {
         } catch (Throwable ignored) {
         }
 
-        while (running) {
-            try {
-                boolean active = ModConfig.enableHud || System.getProperty("createtrain.bench.out") != null;
-                if (!active) {
-                    Thread.sleep(2000L);
-                    continue;
-                }
-
-                double sysCpu = -1.0;
-                double procCpu = -1.0;
-                long sysTotalMb = 0L;
-                long sysUsedMb = 0L;
-
-                if (osBean != null) {
-                    try {
-                        double load = osBean.getCpuLoad();
-                        if (load >= 0.0) sysCpu = Math.min(100.0, load * 100.0);
-                    } catch (Throwable ignored) {}
-                    try {
-                        double pLoad = osBean.getProcessCpuLoad();
-                        if (pLoad >= 0.0) procCpu = Math.min(100.0, pLoad * 100.0);
-                    } catch (Throwable ignored) {}
-                    try {
-                        long total = osBean.getTotalMemorySize();
-                        long free = osBean.getFreeMemorySize();
-                        if (total > 0) {
-                            sysTotalMb = total / 1048576L;
-                            sysUsedMb = (total - free) / 1048576L;
-                        }
-                    } catch (Throwable ignored) {}
-                }
-
-                Runtime rt = Runtime.getRuntime();
-                long heapCommitted = rt.totalMemory();
-                long heapUsed = heapCommitted - rt.freeMemory();
-                long heapMax = rt.maxMemory();
-
-                long gcCount = 0L;
-                long gcTimeMs = 0L;
+        try {
+            while (running) {
                 try {
-                    for (GarbageCollectorMXBean gc : ManagementFactory.getGarbageCollectorMXBeans()) {
-                        String name = gc.getName();
-                        // Exclude concurrent cycle wall-time beans (e.g. "ZGC Cycles", "Shenandoah Cycles")
-                        // so HUD & telemetry report actual Stop-The-World (STW) GC pauses.
-                        if (name != null && name.toLowerCase().contains("cycles")) {
-                            continue;
-                        }
-                        long c = gc.getCollectionCount();
-                        long t = gc.getCollectionTime();
-                        if (c > 0) gcCount += c;
-                        if (t > 0) gcTimeMs += t;
+                    boolean active = ModConfig.enableHud || System.getProperty("createtrain.bench.out") != null;
+                    if (!active) {
+                        Thread.sleep(2000L);
+                        continue;
                     }
-                } catch (Throwable ignored) {}
 
-                double gpuUtil = -1.0;
-                long vramUsedMb = 0L;
-                long vramTotalMb = 0L;
+                    double sysCpu = -1.0;
+                    double procCpu = -1.0;
+                    long sysTotalMb = 0L;
+                    long sysUsedMb = 0L;
 
-                if (IS_WINDOWS && ModConfig.enableHud && ModConfig.showGpu) {
-                    gpuUtil = sampleGpuUtil();
-                    vramUsedMb = sampleVramUsedBytes() / 1048576L;
-                    vramTotalMb = detectedTotalVramBytes / 1048576L;
-                }
+                    if (osBean != null) {
+                        try {
+                            double load = osBean.getCpuLoad();
+                            if (load >= 0.0) sysCpu = Math.min(100.0, load * 100.0);
+                        } catch (Throwable ignored) {}
+                        try {
+                            double pLoad = osBean.getProcessCpuLoad();
+                            if (pLoad >= 0.0) procCpu = Math.min(100.0, pLoad * 100.0);
+                        } catch (Throwable ignored) {}
+                        try {
+                            long total = osBean.getTotalMemorySize();
+                            long free = osBean.getFreeMemorySize();
+                            if (total > 0) {
+                                sysTotalMb = total / 1048576L;
+                                sysUsedMb = (total - free) / 1048576L;
+                            }
+                        } catch (Throwable ignored) {}
+                    }
 
-                latestSnapshot = new Snapshot(
-                        sysCpu,
-                        procCpu,
-                        heapUsed / 1048576L,
-                        heapCommitted / 1048576L,
-                        heapMax / 1048576L,
-                        sysUsedMb,
-                        sysTotalMb,
-                        gcCount,
-                        gcTimeMs,
-                        gpuUtil,
-                        vramUsedMb,
-                        vramTotalMb
-                );
+                    Runtime rt = Runtime.getRuntime();
+                    long heapCommitted = rt.totalMemory();
+                    long heapUsed = heapCommitted - rt.freeMemory();
+                    long heapMax = rt.maxMemory();
 
-                Thread.sleep(1000L);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
-            } catch (Throwable t) {
-                LOGGER.debug("Hardware monitor tick error", t);
-                try {
-                    Thread.sleep(2000L);
-                } catch (InterruptedException ie) {
+                    long gcCount = 0L;
+                    long gcTimeMs = 0L;
+                    try {
+                        for (GarbageCollectorMXBean gc : ManagementFactory.getGarbageCollectorMXBeans()) {
+                            String name = gc.getName();
+                            if (name != null && name.toLowerCase().contains("cycles")) {
+                                continue;
+                            }
+                            long c = gc.getCollectionCount();
+                            long t = gc.getCollectionTime();
+                            if (c > 0) gcCount += c;
+                            if (t > 0) gcTimeMs += t;
+                        }
+                    } catch (Throwable ignored) {}
+
+                    double gpuUtil = -1.0;
+                    long vramUsedMb = 0L;
+                    long vramTotalMb = 0L;
+
+                    if (IS_WINDOWS && ModConfig.enableHud && ModConfig.showGpu && running) {
+                        gpuUtil = sampleGpuUtil();
+                        vramUsedMb = sampleVramUsedBytes() / 1048576L;
+                        vramTotalMb = detectedTotalVramBytes / 1048576L;
+                    }
+
+                    latestSnapshot = new Snapshot(
+                            sysCpu,
+                            procCpu,
+                            heapUsed / 1048576L,
+                            heapCommitted / 1048576L,
+                            heapMax / 1048576L,
+                            sysUsedMb,
+                            sysTotalMb,
+                            gcCount,
+                            gcTimeMs,
+                            gpuUtil,
+                            vramUsedMb,
+                            vramTotalMb
+                    );
+
+                    Thread.sleep(1000L);
+                } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     break;
+                } catch (Throwable t) {
+                    LOGGER.debug("Hardware monitor tick error", t);
+                    try {
+                        Thread.sleep(2000L);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
                 }
             }
+        } finally {
+            closePdhQueries();
         }
-        closePdhQueries();
     }
 
-    private static synchronized void closePdhQueries() {
+    private static void closeGpuUtilQuery() {
         try {
             if (gpuUtilQuery != null) {
                 Pdh.INSTANCE.PdhCloseQuery(gpuUtilQuery);
                 gpuUtilQuery = null;
             }
         } catch (Throwable ignored) {}
+        gpuUtilCounters.clear();
+        gpuUtilInitialized = false;
+    }
+
+    private static void closeVramQuery() {
         try {
             if (vramQuery != null) {
                 Pdh.INSTANCE.PdhCloseQuery(vramQuery);
                 vramQuery = null;
             }
         } catch (Throwable ignored) {}
-        gpuUtilCounters.clear();
         vramCounters.clear();
-        gpuUtilInitialized = false;
         vramInitialized = false;
+    }
+
+    private static void closePdhQueries() {
+        closeGpuUtilQuery();
+        closeVramQuery();
     }
 
     private static double sampleGpuUtil() {
@@ -263,6 +278,7 @@ public final class AsyncHardwareMonitor {
             return Math.min(100.0, Math.max(0.0, max));
         } catch (Throwable t) {
             gpuUtilFailed = true;
+            closeGpuUtilQuery();
             return -1.0;
         }
     }
@@ -286,12 +302,14 @@ public final class AsyncHardwareMonitor {
             }
             if (gpuUtilCounters.isEmpty()) {
                 gpuUtilFailed = true;
+                closeGpuUtilQuery();
                 return;
             }
             Pdh.INSTANCE.PdhCollectQueryData(gpuUtilQuery);
             gpuUtilInitialized = true;
         } catch (Throwable t) {
             gpuUtilFailed = true;
+            closeGpuUtilQuery();
             LOGGER.debug("Windows PDH GPU utilization init unavailable: {}", t.getMessage());
         }
     }
@@ -319,6 +337,7 @@ public final class AsyncHardwareMonitor {
             return maxBytes;
         } catch (Throwable t) {
             vramFailed = true;
+            closeVramQuery();
             return 0L;
         }
     }
@@ -343,12 +362,14 @@ public final class AsyncHardwareMonitor {
             }
             if (vramCounters.isEmpty()) {
                 vramFailed = true;
+                closeVramQuery();
                 return;
             }
             Pdh.INSTANCE.PdhCollectQueryData(vramQuery);
             vramInitialized = true;
         } catch (Throwable t) {
             vramFailed = true;
+            closeVramQuery();
             LOGGER.debug("Windows PDH VRAM init unavailable: {}", t.getMessage());
         }
     }
@@ -385,7 +406,6 @@ public final class AsyncHardwareMonitor {
                     desc = String.valueOf(Advapi32Util.registryGetStringValue(WinReg.HKEY_LOCAL_MACHINE, keyPath, "DriverDesc")).toLowerCase();
                 }
                 if (!needle.isEmpty() && !desc.isEmpty()) {
-                    // Match e.g. "rtx 5060" or vendor + model substring
                     if (needle.contains(desc) || desc.contains(needle) || tokensMatch(needle, desc)) {
                         return vram;
                     }

@@ -9,3 +9,10 @@ javac_args*.txt
 .DS_Store
 .idea/
 *.iml
+
+# 离线编译中间产物
+srcs.txt
+srcs2[0-9].txt
+outv*cls/
+stage*/
+push*.log

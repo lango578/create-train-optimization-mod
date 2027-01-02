@@ -1,4 +1,4 @@
-# Create Train Optimization Mod (v2.4.2)
+# Create Train Optimization Mod (v2.5.0)
 
 Create Train Neo 整合包专属稳定性与性能优化模组（NeoForge 1.21.1 / Java 21）。
 
@@ -63,3 +63,14 @@ Create Train Neo 整合包专属稳定性与性能优化模组（NeoForge 1.21.1
      GoalSelector.tick −27%；目标链 800 → 460 ms/240s。真机预期 +0.1~0.25% 墙钟，零玩法吞吐影响。
    - `/ctopt goal status|on|off|skip`、配置 2 键、HUD"目标(n)"；`/ctopt status` 的 BE 字段
      同时打印开关与 mixin 状态（按游戏内验证反馈修正口径）。
+9. **Opt-4 区域冻结**（v2.5.0 新增，默认启用但空区域=零开销）：
+   - `/ctopt freeze here <半径1-32> | rect <x1> <z1> <x2> <z2> | remove | clear | on | off | status`：
+     手动圈定矩形区块（上限 16 区、单区边长 ≤128 区块、坐标钳制 ±30,000,000），区内
+     Mob/物品实体**每刻整刻取消**、Create 系 Smart BE 全部停摆——"行为卸载"型，只应圈选闲置区域。
+   - 硬豁免：骑乘/被骑乘（含 `isVehicle()` 坐骑本体）、命名、发光、Boss/Warden、黑名单命名空间实体；
+     `com.simibubi.create.content.trains.*` 车站/轨道 BE 永不冻（火车运转链保护）。
+   - 区域写盘持久化（`freeze_areas`，分号分隔字段——维度 ID 自带冒号）；旁观者不计入保护距离。
+   - 已知边界：随机刻与红石计划刻不覆盖（NeoForge 21.1 无公开可取消事件，不为此新增 vanilla mixin）。
+   - 实机 A-B-A（120 远距生物 + 63 传动件 + 3 电机，同母版零建造）：MSPT 默认 4.59 → 冻结 **4.23**
+     （较全关基线 −29.5%，较默认再 **−7.8%**）；冻结速率对账吻合 99.8%（实体）/ 99.3%（BE），
+     解冻零残留。详见 docs/PERF_FINDINGS.md 第七轮与 CHANGELOG [2.5.0]。

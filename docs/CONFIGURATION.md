@@ -38,6 +38,8 @@
 | `be_throttle_whitelist` | 字符串 | 5 个 Create 类 FQN | 逗号分隔类名 | 精确匹配（非前缀/非继承）；清空后等效关闭；示例：`com.simibubi.create.content.kinetics.simpleRelays.SimpleKineticBlockEntity` |
 | `goal_throttle_enabled` | 布尔 | `true` | true/false | **Opt-2b 远距 Mob 决策二级降频**：在 Opt-1 放行刻内部再按相位跳过 `Mob.serverAiStep`（目标选择器/村民工作 AI 等）与 `LivingEntity.pushEntities`（推挤扫描）。移动不受影响；Boss/Warden/骑乘/命名/发光/黑名单/近场豁免；距离与名单与实体节流共享 |
 | `goal_throttle_skip` | 整数 | `3` | 2–8（越界钳制） | 决策相位 N：`(gameTime + entityId) % N == 0` 的刻执行 AI 决策。**默认 3 与 skipFactor=4 互素**（若同为 2 的幂会与 Opt-1 放行刻同余空转，教训同 fluid interval） |
+| `freeze_enabled` | 布尔 | `true` | true/false | **Opt-4 区域冻结总开关**（默认开但空区域列表=零开销；关=全部解冻且保留圈选记录） |
+| `freeze_areas` | 字符串 | `""` | `维度ID;x1;z1;x2;z2` 逗号分隔 | 冻结区域持久化值（**方块角点坐标**，自动规整对角）；由 `/ctopt freeze` 命令维护，维度 ID 含冒号故字段用分号分隔；上限 16 区 |
 | `enable_hud` | 布尔 | `true` | true/false | 性能监控 HUD 总开关 |
 | `hud_position` | 字符串 | `"top_left"` | `top_left`/`top_right`/`bottom_left`/`bottom_right` | HUD 停靠角落 |
 | `hud_x_offset` / `hud_y_offset` | 整数 | `10` / `10` | 0–1000 | HUD 边距偏移（像素） |

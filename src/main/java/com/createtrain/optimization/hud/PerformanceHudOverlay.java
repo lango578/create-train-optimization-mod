@@ -1,5 +1,6 @@
 package com.createtrain.optimization.hud;
 
+import com.createtrain.optimization.chunk.ChunkFreezeHandler;
 import com.createtrain.optimization.config.ModConfig;
 import com.createtrain.optimization.monitor.AsyncHardwareMonitor;
 import com.createtrain.optimization.monitor.FrameTelemetryTracker;
@@ -49,7 +50,7 @@ public final class PerformanceHudOverlay {
         AsyncHardwareMonitor.Snapshot hw = AsyncHardwareMonitor.latestSnapshot;
 
         List<HudLine> lines = new ArrayList<>(12);
-        lines.add(new HudLine("§6§l[ Create Train 优化引擎 v2.4.2 ]"));
+        lines.add(new HudLine("§6§l[ Create Train 优化引擎 v2.5.0 ]"));
 
         if (ModConfig.showFps) {
             int liveFps = mc.getFps();
@@ -127,8 +128,14 @@ public final class PerformanceHudOverlay {
         }
 
         if (ModConfig.showOptimizations) {
+            String freezePart = ChunkFreezeHandler.areaCount() > 0
+                    ? String.format(Locale.ROOT, " %s冻结§8(%d区:%d)",
+                            ModConfig.freezeEnabled ? "§a✔" : "§c✘",
+                            ChunkFreezeHandler.areaCount(),
+                            OptimizationStats.getFrozenEntitiesSkipped() + OptimizationStats.getFrozenBeSkipped())
+                    : "";
             lines.add(new HudLine(String.format(Locale.ROOT,
-                    "§7优化: %sStruts§8(%d) %s粒子§8(%d/%d) %s阴影§8(%.0fm:%d) %s节流§8(%d) %s流体§8(%d) %s目标§8(%d/%d) %s方块§8(%d)",
+                    "§7优化: %sStruts§8(%d) %s粒子§8(%d/%d) %s阴影§8(%.0fm:%d) %s节流§8(%d) %s流体§8(%d) %s目标§8(%d/%d) %s方块§8(%d)%s",
                     ModConfig.enableStrutCmeFix ? "§a✔" : "§c✘", OptimizationStats.getStrutTicksProtected(),
                     ModConfig.enableParticleBurstGuard ? "§a✔" : "§c✘",
                     OptimizationStats.getLastActiveParticleCount(), OptimizationStats.getParticlesGuarded(),
@@ -138,11 +145,12 @@ public final class PerformanceHudOverlay {
                     ModConfig.fluidThrottleEnabled ? "§a✔" : "§c✘", OptimizationStats.getFluidUpdatesThrottled(),
                     ModConfig.goalThrottleEnabled ? "§a✔" : "§c✘",
                     OptimizationStats.getGoalStepsSkipped(), OptimizationStats.getPushStepsSkipped(),
-                    ModConfig.beThrottleEnabled ? "§a✔" : "§c✘", OptimizationStats.getBlockEntitiesSkipped())));
+                    ModConfig.beThrottleEnabled ? "§a✔" : "§c✘", OptimizationStats.getBlockEntitiesSkipped(),
+                    freezePart)));
         }
 
         GuiGraphics graphics = event.getGuiGraphics();
-        float scale = Math.max(0.5f, Math.min(1.75f, ModConfig.hudScale));
+        float scale = Float.isFinite(ModConfig.hudScale) ? Math.max(0.5f, Math.min(1.75f, ModConfig.hudScale)) : 0.70f;
         int screenWidth = (int) (graphics.guiWidth() / scale);
         int screenHeight = (int) (graphics.guiHeight() / scale);
 
@@ -170,8 +178,10 @@ public final class PerformanceHudOverlay {
             startX = screenWidth - boxWidth - ModConfig.hudXOffset;
             startY = screenHeight - boxHeight - ModConfig.hudYOffset;
         }
-        startX = Math.max(2, startX);
-        startY = Math.max(2, startY);
+        int maxX = Math.max(2, screenWidth - boxWidth - 2);
+        int maxY = Math.max(2, screenHeight - boxHeight - 2);
+        startX = Math.max(2, Math.min(startX, maxX));
+        startY = Math.max(2, Math.min(startY, maxY));
 
         graphics.pose().pushPose();
         graphics.pose().scale(scale, scale, 1.0f);

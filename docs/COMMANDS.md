@@ -42,3 +42,9 @@
 | `/ctopt be skip <n>` | `2–10` | 2 | BE 降频相位周期（默认 `2`） |
 | `/ctopt be distance <blocks>` | `0–512`（0=不限） | 2 | BE 降频生效的玩家距离阈值（默认 `48`） |
 | `/ctopt be whitelist <csv>` | 完整类 FQN，逗号分隔 | 2 | 精确匹配白名单；加工类 BE 不得加入 |
+| `/ctopt freeze status` | 无 | 2 | 查看 Opt-4 区域冻结总开关、区域清单（序号/维度/区块范围/面积）与两类累计冻结 tick 数 |
+| `/ctopt freeze on\|off` | 无 | 2 | 解冻/激活全部区域（圈选记录保留） |
+| `/ctopt freeze here <半径>` | `1–32`（区块） | 2 | 以执行玩家所在区块为中心冻结正方形区域（需玩家执行；控制台用 rect） |
+| `/ctopt freeze rect <x1> <z1> <x2> <z2>` | 方块坐标，自动规整对角 | 2 | 冻结指定矩形（当前维度）；上限 16 区 |
+| `/ctopt freeze remove <序号>` | `1–16` | 2 | 按 status 列表序号移除并解冻 |
+| `/ctopt freeze clear` | 无 | 2 | 清空全部区域（全部解冻） |

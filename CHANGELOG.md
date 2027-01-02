@@ -7,6 +7,31 @@
 - 质量修复轮改动发生在仓库工作树，当时撰写环境无 java/javac/gradle；**后续（2026-12-26）已在本机 JDK 21 真实编译通过（javac 零错误）**，实机 A/B 仍待服务端内存窗口。
 - 本轮遵守硬约束：**运行时行为不变**（四个优化开关、HUD 显示内容、命令列表全部保留，mixin 刻意保持不注册）。后续追加的两处 mixin 签名修复与 issueTrackerURL 更正同样不改变运行时行为（mixin 仍未注册；URL 仅用于崩溃报告的"反馈"入口）。
 
+## [2.5.0-1.21.1] Opt-4 区域冻结 + 15 项审计修复（2027-01-03，双端验证定版）
+
+- **Opt-4 区域冻结**（`ChunkFreezeHandler`，零新增 mixin）：`/ctopt freeze here|rect|remove|clear|on|off|status`
+  圈定矩形区块（≤16 区、单区边长 ≤128 区块、坐标钳制 ±30,000,000、去重），区内 Mob/物品实体每刻整刻取消、
+  Create 系 Smart BE 全部停摆；区域写盘持久化（`freeze_areas` 分号分隔字段，修复维度 ID 冒号冲突）。
+  语义为"行为卸载"非无损加速——只应圈选闲置区域；随机刻/计划刻不覆盖（无公开可取消事件，不为此上 mixin）。
+- **审计修复 15 项**（高危 5：PDH 跨线程关机竞态与句柄泄漏、帧遥测 SORT_SCRATCH 竞态与渲染线程同步写盘、
+  冻结区边界/溢出/并发锁、`/ctopt bench` 补 requires(2)、客户端扩展守卫先判重后插入；
+  中危 6：`isVehicle()` 坐骑保护三处统一、冻结区物品独立于 items 开关、旁观者不计入保护距离、
+  reload 全处理器刷新、配置空列表/NaN/特殊字符防护、build.gradle 版本统一；
+  低危与架构 4：goal/push 计数拆分与 JSON 遥测补全、HUD 屏内钳制、冻结热路径 ResourceLocation 零字符串分配、
+  GUI 新开关与 ClientHooks 跨端隔离）。
+- **实机回归 8/8**（伙伴环境：NeoForge 21.1.268 / 8GB G1GC / Solas V3.9 / 同母版零建造冻结母版存档）：
+  冻结边界三连拒收、items off 独立性（+7,375/2.5s）、无命名坐骑物理对照（带乘客落 Y=1.0 / 空马悬停 Y=8.0）、
+  reload 刷 BE/清空列表/NaN 防护、HUD offset 1000 钳制截图、并发 bench JSON 遥测全字段。
+- **实机 A-B-A 性能**（每阶段 10s 冲洗 + 25.5s 采样）：全关基线 MSPT 6.00 → 默认 4.59（−23.5%）→
+  冻结 4.23（较全关 −29.5%，较默认再 −7.8%）→ 解冻回检 4.37 且冻结计数立即归零；
+  冻结实体 2,405.4/s vs 理论 2,400（吻合 99.8%）、冻结 BE 1,310.3/s vs 理论 1,320（吻合 99.3%）；
+  全程 0 Full GC；`BE=skipped` 严格 0（计数分流干净）。
+- **专用服务端无头 RCON 冒烟 18/18**（本机补验，伙伴文档自认缺口）：v2.5.0 status 新格式、
+  边界/重复/控制台 here 三连拒收与优雅降级、reload 持久化、items off 后冻结区实体计数独立增长
+  （34,187 tick ≈ 95 牛×20×18s 理论吻合）、throttle/goal/be/fluid 旧命令全回归。
+- 交付物：`createtrain_optimization-2.5.0-1.21.1.jar`（87,445B，
+  sha256 `241445187AF260F4842509FEB9E8211E4F3F72F3CC82F2AD4B82D33A252031E5`，JDK 21 Gradle 正式构建）。
+
 ## [2.4.2-1.21.1] 统一 `/ctopt status` 节流开关显示语义（2027-01-02）
 
 - **修正 `/ctopt status` 摘要中 `Throttle=` 显示语义**：与 `BE=en:<开关>,mixin:<注入>` 保持一致，改为 `Throttle=en:<开关>,mixin:<状态>`，避免执行 `/ctopt throttle off` 后总览行仍显示 `Throttle=true` 造成误读（此前实际拦截逻辑已正确停用，仅状态摘要展示处理器加载态）。

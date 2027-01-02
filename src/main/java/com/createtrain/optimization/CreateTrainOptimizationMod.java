@@ -1,11 +1,10 @@
 package com.createtrain.optimization;
 
-import com.createtrain.optimization.client.KeyInputHandler;
+import com.createtrain.optimization.blockentity.BlockEntityThrottleHandler;
+import com.createtrain.optimization.chunk.ChunkFreezeHandler;
 import com.createtrain.optimization.command.OptCommands;
 import com.createtrain.optimization.config.ModConfig;
-import com.createtrain.optimization.hud.PerformanceHudOverlay;
-import com.createtrain.optimization.monitor.AsyncHardwareMonitor;
-import com.createtrain.optimization.monitor.FrameTelemetryTracker;
+import com.createtrain.optimization.entity.EntityThrottleHandler;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -24,7 +23,7 @@ public class CreateTrainOptimizationMod {
 
     public CreateTrainOptimizationMod(IEventBus modEventBus) {
         ModConfig.loadConfig(FMLPaths.CONFIGDIR.get().resolve("createtrain_optimization.toml"));
-        LOGGER.info("[CreateTrainOptimization v2.4.2] Loaded config (cores={}, strutCmeFix={}, particleGuard={}, farShadowCull={}, entityThrottle={}, throttleItems={}, fluidThrottle={}, beThrottle={}, goalThrottle={})",
+        LOGGER.info("[CreateTrainOptimization v2.5.0] Loaded config (cores={}, strutCmeFix={}, particleGuard={}, farShadowCull={}, entityThrottle={}, throttleItems={}, fluidThrottle={}, beThrottle={}, goalThrottle={}, freeze={})",
                 ModConfig.detectedCores,
                 ModConfig.enableStrutCmeFix,
                 ModConfig.enableParticleBurstGuard,
@@ -33,27 +32,23 @@ public class CreateTrainOptimizationMod {
                 ModConfig.throttleItemsEnabled,
                 ModConfig.fluidThrottleEnabled,
                 ModConfig.beThrottleEnabled,
-                ModConfig.goalThrottleEnabled);
+                ModConfig.goalThrottleEnabled,
+                ModConfig.freezeEnabled);
 
         modEventBus.addListener(this::onCommonSetup);
-        com.createtrain.optimization.entity.EntityThrottleHandler.refreshFromConfig();
-        com.createtrain.optimization.entity.EntityThrottleHandler.register();
-        com.createtrain.optimization.blockentity.BlockEntityThrottleHandler.refreshFromConfig();
+        EntityThrottleHandler.refreshFromConfig();
+        EntityThrottleHandler.register();
+        ChunkFreezeHandler.refreshFromConfig();
+        BlockEntityThrottleHandler.refreshFromConfig();
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
 
         if (FMLEnvironment.dist == Dist.CLIENT) {
-            FrameTelemetryTracker.init();
-            AsyncHardwareMonitor.start();
-            NeoForge.EVENT_BUS.addListener(FrameTelemetryTracker::onRenderFramePre);
-            NeoForge.EVENT_BUS.addListener(PerformanceHudOverlay::onRenderGuiPost);
-            NeoForge.EVENT_BUS.addListener(KeyInputHandler::onClientTick);
-            modEventBus.addListener(KeyInputHandler::onRegisterKeyMappings);
-            LOGGER.info("[CreateTrainOptimization v2.4.2] Registered client telemetry, async HW monitor, HUD & keybind (O).");
+            com.createtrain.optimization.client.ClientHooks.registerClient(modEventBus, LOGGER);
         }
     }
 
     private void onCommonSetup(FMLCommonSetupEvent event) {
-        LOGGER.info("[CreateTrainOptimization v2.4.2] Common setup complete.");
+        LOGGER.info("[CreateTrainOptimization v2.5.0] Common setup complete.");
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {

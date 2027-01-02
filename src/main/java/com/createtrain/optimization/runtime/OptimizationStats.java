@@ -22,6 +22,8 @@ public final class OptimizationStats {
     private static final AtomicLong beTicksSkipped = new AtomicLong();
     private static final AtomicLong goalStepsSkipped = new AtomicLong();
     private static final AtomicLong pushStepsSkipped = new AtomicLong();
+    private static final AtomicLong frozenEntitiesSkipped = new AtomicLong();
+    private static final AtomicLong frozenBeSkipped = new AtomicLong();
     private static volatile int lastActiveParticleCount = 0;
 
     private OptimizationStats() {}
@@ -112,6 +114,22 @@ public final class OptimizationStats {
 
     public static long getPushStepsSkipped() {
         return pushStepsSkipped.get();
+    }
+
+    public static void recordFrozenEntity() {
+        frozenEntitiesSkipped.incrementAndGet();
+    }
+
+    public static long getFrozenEntitiesSkipped() {
+        return frozenEntitiesSkipped.get();
+    }
+
+    public static void recordFrozenBeSkipped() {
+        frozenBeSkipped.incrementAndGet();
+    }
+
+    public static long getFrozenBeSkipped() {
+        return frozenBeSkipped.get();
     }
 
     public static void recordStrutTickProtected() {
