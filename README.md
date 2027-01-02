@@ -1,8 +1,41 @@
 # Create Train Optimization Mod (v2.5.0)
 
-Create Train Neo 整合包专属稳定性与性能优化模组（NeoForge 1.21.1 / Java 21）。
+**Create Train Neo 整合包专属稳定性与性能优化模组**（NeoForge 1.21.1 / Java 21，MIT 许可）。
 
-## v2.0.0 核心改进与功能
+- **定位**：不改玩法、不重写引擎语义——只做"减少调用次数"的节流与真实崩溃防护；
+  每一项优化都有毫秒级 A/B 实测背书（spark 父→子边口径），负结果如实公开（见 Opt-3）。
+- **效果链**：Opt-1 实机 MSPT **−42.1%** → Opt-2 无头 ItemEntity **−81.0%** →
+  Opt-2b pushEntities **−56%** → Opt-4 区域冻结较默认再 **−7.8%**（实机 A-B-A 定版）。
+- **全功能命令化**：所有可调项均可用 `/ctopt` 命令即时修改并写盘，无需手改 toml。
+- 下载：[GitHub Release](https://github.com/lango578/create-train-optimization-mod/releases/tag/v2.5.0)
+  / Modrinth 搜索 `create-train-exclusive-optimization-engine`。
+
+## 指令一览（v2.5.0）
+
+> 别名 `/ctopt` 与 `/createtrain_opt` 等价；权限 2 = OP 或单人主机。改任何开关即时生效并写盘
+> （`config/createtrain_optimization.toml`）。完整说明见 [docs/指令速查表.md](docs/指令速查表.md)。
+
+| 命令 | 说明 |
+| --- | --- |
+| `/ctopt status` | 堆/GC + FPS/MSPT + 各节流计数（`Throttle=en/mixin(ticks,fluid,goal,push)`、`BE=en/mixin(skipped)`、`Freeze=(区数,ent,be)`） |
+| `/ctopt bench` | 帧率基准导出 JSON（仅客户端，权限 2） |
+| `/ctopt reload` | 从 toml 重载全部配置（实体/流体/AI/BE/冻结全量刷新） |
+| `/ctopt hud toggle\|gpu\|position\|offset` | HUD 开关 / 显卡监控 / 位置 / 像素偏移（自动钳制屏内） |
+| `/ctopt set strutCmeFix\|particleGuard\|particleSoftCap\|shadowCull\|shadowDistance\|particleCullDistance\|memoryWarn\|memoryPercent <值>` | 各功能开关与参数（范围钳制） |
+| `/ctopt throttle status\|on\|off\|skip <2-20>\|distance <0-512>\|blacklist <csv>` | **Opt-1** 远距实体整刻节流（`distance 0`=不限距离） |
+| `/ctopt items on\|off` | **Opt-2** 物品实体纳入节流 |
+| `/ctopt fluid status\|on\|off\|interval <2-8>\|distance <0-512>` | **Opt-2** 远距流体降频（interval 须与 skip 互素） |
+| `/ctopt goal status\|on\|off\|skip <2-8>` | **Opt-2b** 放行刻内 AI 决策+推挤降频 |
+| `/ctopt be status\|on\|off\|skip <2-10>\|distance <0-512>\|whitelist <csv>` | **Opt-3**（实验，默认关）视觉 BE 降频，精确类名白名单 |
+| `/ctopt freeze status\|on\|off` | **Opt-4** 区域冻结总开关与状态（区域清单+两类计数） |
+| `/ctopt freeze here <半径1-32>` | 以玩家所在区块为中心圈正方形冻结区（需玩家执行） |
+| `/ctopt freeze rect <x1> <z1> <x2> <z2>` | 圈矩形冻结区（方块角点可乱序；≤16 区、边长≤128 区块、±30M 钳制、去重） |
+| `/ctopt freeze remove <序号> / clear` | 解冻指定区域 / 全部解冻（圈选记录保留） |
+
+**装完快速验收**：`/ctopt status` 首行出现 `v2.5.0` → 远距放一群动物跑几分钟看 `ticks/fluid/goal`
+计数增长 → 逐项 `off` 再 `status` 确认对应计数停增（每项生效的实证方法）。
+
+## 功能演进（v2.0.0 → v2.5.0）
 
 1. **修复 v1.x 的严重缺陷**：
    - 修复 `neoforge.mods.toml` 遗漏 `[[mixins]]` 注册导致 Mixin 从未生效的问题。
@@ -74,3 +107,9 @@ Create Train Neo 整合包专属稳定性与性能优化模组（NeoForge 1.21.1
    - 实机 A-B-A（120 远距生物 + 63 传动件 + 3 电机，同母版零建造）：MSPT 默认 4.59 → 冻结 **4.23**
      （较全关基线 −29.5%，较默认再 **−7.8%**）；冻结速率对账吻合 99.8%（实体）/ 99.3%（BE），
      解冻零残留。详见 docs/PERF_FINDINGS.md 第七轮与 CHANGELOG [2.5.0]。
+
+## 安装与回滚
+
+- **安装**：把 `createtrain_optimization-2.5.0-1.21.1.jar` 放入整合包 `mods/`（NeoForge 1.21.1，Java 21+）。
+- **校验**：SHA-256 `241445187AF260F4842509FEB9E8211E4F3F72F3CC82F2AD4B82D33A252031E5`（87,445 字节）。
+- **回滚**：删除本 jar 放回上一版即可；配置键向后兼容（未知键自动忽略）。
